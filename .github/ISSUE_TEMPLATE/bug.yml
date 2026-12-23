@@ -1,0 +1,44 @@
+name: Bug report
+description: Report a reproducible problem with fictional data.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "For a security issue, use the private process in SECURITY.md. Do not include addresses, credentials, session cookies or private records."
+  - type: input
+    id: environment
+    attributes:
+      label: Version, operating system and browser
+    validations:
+      required: true
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - Desktop
+        - Docker Compose
+        - Source
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Start in the demo if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What did you expect and what happened?
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy
+      options:
+        - label: I removed personal data and secrets, including from screenshots.
+          required: true

@@ -1,0 +1,26 @@
+name: Accessibility
+description: Describe a barrier in the interface, onboarding or documentation.
+labels: ["accessibility"]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What were you trying to do?
+      description: Include the page and the last action that worked.
+    validations:
+      required: true
+  - type: textarea
+    id: issue
+    attributes:
+      label: What blocked you?
+      description: Include the message, focus position or announcement you expected if known. Remove all personal data.
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: Browser, platform, assistive technology or zoom level, if relevant
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: What change would help?

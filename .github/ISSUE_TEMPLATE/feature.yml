@@ -1,0 +1,24 @@
+name: Product idea
+description: Suggest a capability, workflow template or adapter.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: task
+    attributes:
+      label: What do you need to get done?
+      description: Describe a concrete use case with fictional data.
+    validations:
+      required: true
+  - type: textarea
+    id: fit
+    attributes:
+      label: Where do the existing tools fall short?
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Who can act and what information would leave the workspace?
+      description: For a new integration, include links to the public API and terms. Never include credentials.
+  - type: textarea
+    id: check
+    attributes:
+      label: What would a successful result look like?

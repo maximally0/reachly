@@ -1,0 +1,42 @@
+[
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "A small, scoped change with a clear reproduction and test."
+  },
+  {
+    "name": "help wanted",
+    "color": "006b75",
+    "description": "A contribution from the community would help."
+  },
+  {
+    "name": "accessibility",
+    "color": "0969da",
+    "description": "Keyboard, screen readers, reflow and practical access."
+  },
+  {
+    "name": "documentation",
+    "color": "0969da",
+    "description": "Guides, examples and onboarding."
+  },
+  {
+    "name": "bug",
+    "color": "b62324",
+    "description": "A reproducible behavior differs from the intended result."
+  },
+  {
+    "name": "enhancement",
+    "color": "84d5ff",
+    "description": "A new user-facing capability."
+  },
+  {
+    "name": "provider",
+    "color": "1d765e",
+    "description": "Discovery, contact, writing or mail integration."
+  },
+  {
+    "name": "workflow template",
+    "color": "1d765e",
+    "description": "Reusable workflow JSON and gallery contributions."
+  }
+]
