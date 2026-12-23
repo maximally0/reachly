@@ -121,6 +121,7 @@ def leads(request: Request):
 @router.post("/leads")
 def add(body: Lead, request: Request):
     with authorized(request, "prepare") as s:
+        require(s.actor == "owner" or (not body.basis and body.stage == "New"), "Only the owner can record a contact basis or pipeline stage.", 403)
         row, added = create_lead(s, body)
         s.audit("Added prospect" if added else "Matched existing prospect", row["name"], s.actor)
         return {"lead": row, "added": added}
@@ -215,6 +216,7 @@ def export_csv(kind: str, request: Request):
                 ["created", "provider", "model", "input_tokens", "output_tokens", "credits", "cost_usd"],
             ),
         }
+        require(kind != "messages" or s.actor == "owner", "Only the owner can export mailbox history.",403)
         require(kind in mapping, "Unavailable export.", 404)
         table, fields = mapping[kind]
         out = io.StringIO()
@@ -246,7 +248,8 @@ def discover(body: Discovery, request: Request):
         )
         if not s.demo and payload["provider"] in ("brave", "searxng"):
             s.config(payload["provider"], True)
-        s.update(icp=body.query)
+        if s.actor == "owner":
+            s.update(icp=body.query)
         return {"job": s.enqueue("discover", payload)}
 
 

@@ -8,4 +8,14 @@ from .signals import SIGNAL_KINDS, watch
 from .transport import SourceError
 from .verification import verify
 
-__all__ = ["SIGNAL_KINDS", "SourceError", "discover", "enrich", "parse_icp", "research", "score_lead", "verify", "watch"]
+__all__ = [
+    "SIGNAL_KINDS",
+    "SourceError",
+    "discover",
+    "enrich",
+    "parse_icp",
+    "research",
+    "score_lead",
+    "verify",
+    "watch",
+]

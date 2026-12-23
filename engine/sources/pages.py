@@ -1,9 +1,12 @@
 """A small crawler for public pages and feeds with an explicit, per-host robots policy."""
 
+import json
 import math
 import re
 import time
+from collections.abc import Iterable
 from datetime import UTC, datetime
+from typing import Any
 from urllib.parse import urljoin, urlsplit
 
 from bs4 import BeautifulSoup
@@ -15,6 +18,11 @@ _REDIRECTS = {301, 302, 303, 307, 308}
 HTML = {"text/html", "application/xhtml+xml"}
 FEEDS = {"application/atom+xml", "application/rss+xml", "application/xml", "text/xml"}
 _BLOCK = re.compile(r"\b(?:none|noindex|noarchive|nosnippet|noai)\b", re.I)
+_UNAVAILABLE = re.compile(
+    r"^(?:just a moment|attention required|access denied|robot check|captcha|verify you are human|"
+    r"403 forbidden|404|page not found|website unavailable)\b",
+    re.I,
+)
 
 
 def domain(url: str) -> str:
@@ -33,7 +41,9 @@ def evidence_link(url: str, href: object) -> str:
 def _redirect(response: Response) -> str:
     target = evidence_link(response.url, response.headers.get("location"))
     if not target or domain(target) != domain(response.url):
-        raise SourceError("The page redirects outside its HTTPS domain. Review the destination directly.")
+        raise SourceError(
+            "The page redirects outside its HTTPS domain. Review the destination directly."
+        )
     return target
 
 
@@ -50,7 +60,11 @@ def _rules(host: str, deadline: float) -> Protego:
             raise SourceError("The website restricted access to its crawler policy.")
         response.check()
         text = response.text
-        if "<html" in text[:512].lower() or "\x00" in text or "\ufffd" in text:
+        if (
+            re.search(r"<(?:html|!doctype|head|body)\b", text[:1024], re.I)
+            or "\x00" in text
+            or "\ufffd" in text
+        ):
             raise SourceError("Could not read this site's crawler policy. Choose a different source.")
         try:
             return Protego.parse(text)
@@ -100,8 +114,12 @@ class PublicSite:
             if not rules.can_fetch(url, BOT):
                 raise SourceError("This page is excluded by robots.txt. Choose a permitted source.")
             response = fetch(
-                url, deadline=self.deadline, interval=_interval(rules),
-                headers={"Accept": "text/html, application/xhtml+xml, application/rss+xml, application/atom+xml, application/xml, text/xml"},
+                url,
+                deadline=self.deadline,
+                interval=_interval(rules),
+                headers={
+                    "Accept": "text/html, application/xhtml+xml, application/rss+xml, application/atom+xml, application/xml, text/xml"
+                },
             )
             if response.status in _REDIRECTS:
                 url = _redirect(response)
@@ -117,17 +135,60 @@ class PublicSite:
 
 def parse_html(response: Response) -> BeautifulSoup:
     """No JavaScript execution, rendering, external entities or subresource requests."""
+    text = response.text
+    if text.count("<") > 30000:
+        raise SourceError("This document contains too many elements. Choose a smaller page.")
     try:
-        soup = BeautifulSoup(response.text, "html.parser")
+        soup = BeautifulSoup(text, "html.parser")
     except (ValueError, AssertionError, RecursionError):
         raise SourceError("The page could not be parsed safely.") from None
+    if soup.title and _UNAVAILABLE.match(soup.title.get_text(strip=True)):
+        raise SourceError(
+            "This page requires a browser or restricts access. Choose a permitted static source."
+        )
+    robots = [response.headers.get("x-robots-tag", "")]
     for tag in soup.find_all("meta"):
-        if str(tag.get("name", "")).lower() in {"robots", BOT.lower()} and _BLOCK.search(str(tag.get("content", ""))):
+        if str(tag.get("name", "")).lower() in {"robots", BOT.lower()}:
+            robots.append(str(tag.get("content", "")))
+    for policy in robots:
+        if _BLOCK.search(policy):
             raise SourceError("The website restricts reuse of this page.")
+    if any(re.search(r"\bnofollow\b", policy, re.I) for policy in robots):
+        for link in soup.find_all("a", href=True):
+            link["rel"] = ["nofollow"]
     for tag in soup.find_all(["style", "iframe", "noscript", "template", "svg", "form", "script"]):
         if tag.attrs and tag.name == "script" and tag.get("type") == "application/ld+json":
             continue
         tag.decompose()
-    for tag in soup.select("[hidden], [aria-hidden=true]"):
+    for tag in soup.select("[hidden], [aria-hidden='true' i]"):
+        tag.decompose()
+    for tag in soup.find_all(
+        style=re.compile(r"(?:display\s*:\s*none|visibility\s*:\s*hidden)\b", re.I)
+    ):
         tag.decompose()
     return soup
+
+
+def one_or_many(value: Any) -> list[Any]:
+    return value if isinstance(value, list) else [value]
+
+
+def schema_items(soup: BeautifulSoup) -> Iterable[dict[str, Any]]:
+    """Read bounded JSON-LD records without following remote contexts or identifiers."""
+    for tag in soup.find_all("script", type="application/ld+json", limit=15):
+        if not tag.string or len(tag.string) > 120000:
+            continue
+        try:
+            parsed = json.loads(tag.string)
+        except (ValueError, RecursionError):
+            continue
+        for obj in one_or_many(parsed)[:70]:
+            if not isinstance(obj, dict):
+                continue
+            for node in one_or_many(obj.get("@graph", obj))[:100]:
+                if not isinstance(node, dict):
+                    continue
+                yield node
+                for key in ("publisher", "mainEntity"):
+                    if isinstance(node.get(key), dict):
+                        yield node[key]

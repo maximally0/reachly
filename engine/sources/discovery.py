@@ -13,20 +13,40 @@ from .transport import SourceError, api_request, endpoint_url, safe_url
 
 _WIKIDATA = "https://www.wikidata.org/w/api.php"
 _DIRECTORY_QUERIES = {
-    "Immigration law": "immigration law", "Law": "law firm", "Software": "software company",
-    "Accounting": "accounting firm", "Recruitment": "recruitment company",
-    "Marketing": "marketing agency", "Venture capital": "venture capital firm",
-    "Financial services": "financial services", "Architecture": "architecture firm",
-    "Consulting": "consulting firm", "Real estate": "real estate company",
-    "Health care": "healthcare company", "Construction": "construction company",
-    "Hospitality": "hotel", "Restaurants": "restaurant", "Education": "education",
+    "Immigration law": "immigration law",
+    "Law": "law firm",
+    "Software": "software company",
+    "Accounting": "accounting firm",
+    "Recruitment": "recruitment company",
+    "Marketing": "marketing agency",
+    "Venture capital": "venture capital firm",
+    "Financial services": "financial services",
+    "Architecture": "architecture firm",
+    "Consulting": "consulting firm",
+    "Real estate": "real estate company",
+    "Health care": "healthcare company",
+    "Construction": "construction company",
+    "Hospitality": "hotel",
+    "Restaurants": "restaurant",
+    "Education": "education",
     "E-commerce": "e-commerce company",
 }
 # Discard people, products and works occasionally returned by broad directory terms.
 _NOT_ORGANIZATIONS = {"Q5", "Q7397", "Q571", "Q11424", "Q5398426", "Q7889", "Q15416", "Q17537576"}
 _DIRECTORIES = {
-    "wikipedia.org", "wikidata.org", "linkedin.com", "facebook.com", "instagram.com", "youtube.com",
-    "x.com", "twitter.com", "reddit.com", "pinterest.com", "yelp.com", "crunchbase.com", "glassdoor.com",
+    "wikipedia.org",
+    "wikidata.org",
+    "linkedin.com",
+    "facebook.com",
+    "instagram.com",
+    "youtube.com",
+    "x.com",
+    "twitter.com",
+    "reddit.com",
+    "pinterest.com",
+    "yelp.com",
+    "crunchbase.com",
+    "glassdoor.com",
 }
 
 
@@ -77,11 +97,15 @@ def _web_results(
             body, _ = api_request(url, headers={"Authorization": f"Bearer {api_key}"} if api_key else {})
         except SourceError as exc:
             if "403" in str(exc):
-                raise SourceError("Check SearXNG permissions and enable JSON under search.formats.") from None
+                raise SourceError(
+                    "Check SearXNG permissions and enable JSON under search.formats."
+                ) from None
             raise
         rows = body.get("results")
         if not rows and body.get("unresponsive_engines"):
-            raise SourceError("SearXNG did not receive search results. Check its engines.", retryable=True)
+            raise SourceError(
+                "SearXNG did not receive search results. Check its engines.", retryable=True
+            )
     if not isinstance(rows, list):
         raise SourceError("The search provider did not return a results list.")
     for row in rows[:50]:
@@ -103,21 +127,84 @@ def _directory_request(deadline: float, **params: Any) -> dict[str, Any]:
         if isinstance(body["error"], dict) and body["error"].get("code") in {"maxlag", "ratelimited"}:
             delay = headers.get("retry-after", "")
             raise SourceError(
-                "Wikidata is busy. Retry shortly.", retryable=True,
+                "Wikidata is busy. Retry shortly.",
+                retryable=True,
                 retry_after=int(delay) if re.fullmatch(r"\d{1,8}", delay) else 10,
             )
         raise SourceError("Wikidata could not process the query. Try again later.", retryable=True)
     return body
 
 
-def _claims(entity: dict[str, Any], field: str) -> list[Any]:
-    statements = entity.get("claims", {}).get(field, [])
-    usable = [item for item in statements if item.get("rank") != "deprecated"]
-    preferred = [item for item in usable if item.get("rank") == "preferred"]
-    return [
-        item.get("mainsnak", {}).get("datavalue", {}).get("value")
-        for item in preferred or usable
+def _statements(entity: dict[str, Any], field: str) -> list[dict[str, Any]]:
+    claims = entity.get("claims")
+    if not isinstance(claims, dict) or not isinstance(claims.get(field), list):
+        return []
+    usable = [
+        item for item in claims[field] if isinstance(item, dict) and item.get("rank") != "deprecated"
     ]
+    preferred = [item for item in usable if item.get("rank") == "preferred"]
+    return preferred or usable
+
+
+def _claims(entity: dict[str, Any], field: str) -> list[Any]:
+    return [
+        value.get("value")
+        for item in _statements(entity, field)
+        if isinstance(snak := item.get("mainsnak"), dict)
+        and isinstance(value := snak.get("datavalue"), dict)
+    ]
+
+
+def _localized(entity: dict[str, Any], field: str) -> str:
+    data = entity.get(field)
+    if isinstance(data, dict):
+        entry = data.get("en") or data.get("mul")
+        if isinstance(entry, dict):
+            return clean(entry.get("value"), 700)
+    return ""
+
+
+def _headcount(entity: dict[str, Any]) -> dict[str, Any]:
+    """Keep a single reported count and its reference year. Never pick a conflicting record."""
+    statements = _statements(entity, "P1128")
+    counts = _claims(entity, "P1128")
+    if len(statements) != 1 or len(counts) != 1 or not isinstance(counts[0], dict):
+        return {}
+    amount = str(counts[0].get("amount", "")).removeprefix("+")
+    if not re.fullmatch(r"[1-9]\d{0,7}", amount):
+        return {}
+    result = {"employees": int(amount)}
+    qualifiers = statements[0].get("qualifiers")
+    if isinstance(qualifiers, dict) and isinstance(qualifiers.get("P585"), list):
+        for qualifier in qualifiers["P585"]:
+            date = qualifier.get("datavalue") if isinstance(qualifier, dict) else None
+            value = date.get("value") if isinstance(date, dict) else None
+            recorded = value.get("time") if isinstance(value, dict) else None
+            if isinstance(recorded, str) and re.match(r"^\+\d{4}-", recorded):
+                result["employee_year"] = int(recorded[1:5])
+                break
+    return result
+
+
+def _searches(criteria: dict[str, Any]) -> list[str]:
+    """Keep business terms in the directory query and score specializations separately."""
+    keywords = criteria["keywords"]
+    industry = criteria["industry"]
+    broad = _DIRECTORY_QUERIES.get(industry)
+    if industry == "Software" and "saas" in keywords:
+        broad = "b2b saas company" if "b2b" in keywords else "saas company"
+    if industry == "Immigration law" and "immigration" in keywords:
+        # Directory descriptions often omit individual visa classifications.
+        keywords = [
+            term
+            for term in keywords
+            if term not in {"visa", "visas"} and not re.fullmatch(r"[a-z]{1,3}-?\d+[a-z]?", term)
+        ]
+    specific = " ".join(keywords[:6])
+    if broad and broad.startswith(specific + " "):
+        # "Software" alone also finds licenses, downloads and standards.
+        specific = broad
+    return list(dict.fromkeys(s for s in (specific, broad) if s))
 
 
 def _wikidata(criteria: dict[str, Any], limit: int) -> Iterable[dict[str, Any]]:
@@ -126,26 +213,41 @@ def _wikidata(criteria: dict[str, Any], limit: int) -> Iterable[dict[str, Any]]:
     country = country_id(criteria["country"])
     # Search the directory for a company type. Rank finer details locally so a missing
     # headcount or a short description doesn't silently exclude a good candidate.
-    words = _DIRECTORY_QUERIES.get(industry) or " ".join(criteria["keywords"][:4])
-    if not words:
+    queries = _searches(criteria)
+    if not queries:
         raise SourceError("Add a company name or business type to your search.")
-    terms = [words, "haswbstatement:P856", "-haswbstatement:P31=Q5"]
+    terms = ["haswbstatement:P856", "-haswbstatement:P31=Q5"]
     if industry in {"Law", "Immigration law"}:
         terms.append("haswbstatement:P31=Q613142")
     if country:
         terms.append(f"haswbstatement:P17={country}")
-    results = _directory_request(
-        deadline, action="query", list="search", srnamespace=0, srsearch=" ".join(terms),
-        srlimit=min(30, limit * 2), srprop="", formatversion=2,
-    )
-    try:
-        ids = [row["title"] for row in results["query"]["search"] if re.fullmatch(r"Q\d+", row["title"])]
-    except (TypeError, KeyError):
-        raise SourceError("Wikidata returned an unexpected search result.") from None
+    ids = []
+    for index, words in enumerate(queries):
+        results = _directory_request(
+            deadline,
+            action="query",
+            list="search",
+            srnamespace=0,
+            srsearch=" ".join([words, *terms]),
+            srlimit=min(30, limit * 2),
+            srprop="",
+            formatversion=2,
+        )
+        try:
+            ids = [
+                row["title"] for row in results["query"]["search"] if re.fullmatch(r"Q\d+", row["title"])
+            ]
+        except (TypeError, KeyError):
+            raise SourceError("Wikidata returned an unexpected search result.") from None
+        if ids:
+            break
     if not ids:
         return
     data = _directory_request(
-        deadline, action="wbgetentities", ids="|".join(ids[:30]), props="labels|descriptions|claims",
+        deadline,
+        action="wbgetentities",
+        ids="|".join(ids[:30]),
+        props="labels|descriptions|claims",
         languages="en|mul",
     )
     entities = data.get("entities")
@@ -155,30 +257,27 @@ def _wikidata(criteria: dict[str, Any], limit: int) -> Iterable[dict[str, Any]]:
         entity = entities.get(entity_id)
         if not isinstance(entity, dict) or "missing" in entity:
             continue
-        classes = {item.get("id") for item in _claims(entity, "P31") if isinstance(item, dict)}
+        classes = {clean(item.get("id")) for item in _claims(entity, "P31") if isinstance(item, dict)}
         if classes & _NOT_ORGANIZATIONS or _claims(entity, "P576"):
             continue
-        names = entity.get("labels", {})
-        label = (names.get("en") or names.get("mul") or {}).get("value")
-        description = entity.get("descriptions", {}).get("en", {}).get("value")
+        label = _localized(entity, "labels")
+        description = _localized(entity, "descriptions")
         source = "https://www.wikidata.org/wiki/" + entity_id
         for url in _claims(entity, "P856"):
             entry = _candidate(url, label, description, source)
             if not entry:
                 continue
             entry["name_source"] = "Wikidata label" if label else "Website domain"
+            if index:
+                entry["expanded_query"] = words
             for record in _claims(entity, "P17"):
-                if isinstance(record, dict) and record.get("id") in COUNTRIES:
-                    entry["country"] = COUNTRIES[record["id"]][0]
+                location_id = clean(record.get("id")) if isinstance(record, dict) else ""
+                if location_id in COUNTRIES:
+                    entry["country"] = COUNTRIES[location_id][0]
                     break
             if "Q613142" in classes:
                 entry["industry"] = "Law firm"
-            counts = _claims(entity, "P1128")
-            # Conflicting historical statements are not a reliable current headcount.
-            if len(counts) == 1 and isinstance(counts[0], dict):
-                amount = str(counts[0].get("amount", "")).removeprefix("+")
-                if re.fullmatch(r"\d{1,8}", amount):
-                    entry["employees"] = int(amount)
+            entry.update(_headcount(entity))
             yield entry
             break
 
@@ -216,6 +315,10 @@ def discover(
             item.update(score=0, reasons=["Website supplied directly. Research it to check the fit."])
         else:
             item.update(score_lead(item, criteria))
+            if "expanded_query" in item:
+                item["reasons"].append("Expanded directory search to " + item["expanded_query"])
+            if "employee_year" in item:
+                item["reasons"].append(f"Headcount reported in {item['employee_year']}")
         item["provider"] = provider
         if item["domain"] not in domains or domains[item["domain"]]["score"] < item["score"]:
             domains[item["domain"]] = item

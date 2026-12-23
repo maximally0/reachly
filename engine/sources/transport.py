@@ -31,12 +31,30 @@ USER_AGENT = f"{BOT}/0.2 (+{CONTACT})"
 MAX_BODY = 1_048_576
 _MAX_URL = 4096
 _IPV6_UNICAST = ipaddress.ip_network("2000::/3")
-_SPECIAL = tuple(ipaddress.ip_network(cidr) for cidr in (
-    "192.0.0.0/24", "192.88.99.0/24", "2001::/23", "2002::/16", "3fff::/20",
-))
+_SPECIAL = tuple(
+    ipaddress.ip_network(cidr)
+    for cidr in (
+        "192.0.0.0/24",
+        "192.88.99.0/24",
+        "2001::/23",
+        "2002::/16",
+        "3fff::/20",
+    )
+)
 _UNSAFE_LABELS = {
-    "internal", "local", "localhost", "localdomain", "lan", "onion", "invalid", "test",
-    "example", "home", "arpa", "corp", "alt",
+    "internal",
+    "local",
+    "localhost",
+    "localdomain",
+    "lan",
+    "onion",
+    "invalid",
+    "test",
+    "example",
+    "home",
+    "arpa",
+    "corp",
+    "alt",
 }
 # A subscription key or signed download link must not be retained as evidence.
 _SECRET_PARAM = re.compile(
@@ -76,7 +94,12 @@ def canonical_domain(host: str) -> str:
 
 def safe_url(value: str, *, bare: bool = False) -> str:
     """Normalize a public HTTPS URL. DNS checks still run at connection time."""
-    if not isinstance(value, str) or not value or len(value) > _MAX_URL or re.search(r"[\s\\\x00-\x1f\x7f]", value):
+    if (
+        not isinstance(value, str)
+        or not value
+        or len(value) > _MAX_URL
+        or re.search(r"[\s\\\x00-\x1f\x7f\ud800-\udfff]", value)
+    ):
         raise SourceError("Enter an HTTPS address without spaces or control characters.")
     if bare and "://" not in value:
         value = f"https://{value}"
@@ -86,8 +109,16 @@ def safe_url(value: str, *, bare: bool = False) -> str:
         port = parts.port
     except ValueError:
         raise SourceError("Enter a valid HTTPS address.") from None
-    if parts.scheme != "https" or "@" in parts.netloc or not host or port not in {443, None} or parts.netloc.endswith(":"):
-        raise SourceError("Only public HTTPS sites on port 443 without embedded credentials are supported.")
+    if (
+        parts.scheme != "https"
+        or "@" in parts.netloc
+        or not host
+        or port not in {443, None}
+        or parts.netloc.endswith(":")
+    ):
+        raise SourceError(
+            "Only public HTTPS sites on port 443 without embedded credentials are supported."
+        )
     ascii_host = canonical_domain(host)
     if any(_SECRET_PARAM.search(k) for k, _ in parse_qsl(parts.query, keep_blank_values=True)):
         raise SourceError("Private and signed URLs are not supported. Use a public page.")
@@ -167,7 +198,10 @@ def _connect(host: str, deadline: float) -> ssl.SSLSocket:
     context = ssl.create_default_context(cafile=certifi.where())
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     for ip in addresses[:4]:
-        tcp = socket.socket(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM)
+        try:
+            tcp = socket.socket(socket.AF_INET6 if ":" in ip else socket.AF_INET, socket.SOCK_STREAM)
+        except OSError:
+            continue
         try:
             tcp.settimeout(min(_remaining(deadline), 4.0))
             tcp.connect((ip, 443))
@@ -215,7 +249,8 @@ class Response:
         raise SourceError(
             f"Source returned HTTP {self.status}. {detail}",
             retryable=retryable,
-            retry_after=_retry_after(self.headers.get("retry-after", "")) or (60 if self.status == 429 else 0),
+            retry_after=_retry_after(self.headers.get("retry-after", ""))
+            or (60 if self.status == 429 else 0),
         )
 
 
@@ -239,7 +274,9 @@ def _pace(host: str, interval: float, deadline: float) -> None:
     while True:
         with _lock:
             current = time.monotonic()
-            wait = max(_next_request.get(host, 0), _last_request.get(host, -interval) + interval) - current
+            wait = (
+                max(_next_request.get(host, 0), _last_request.get(host, -interval) + interval) - current
+            )
             if wait <= 0:
                 if len(_next_request) > 512:
                     for old in [k for k, v in _next_request.items() if v + 15 <= current]:
@@ -249,7 +286,9 @@ def _pace(host: str, interval: float, deadline: float) -> None:
                 _next_request[host] = current + interval
                 return
         if wait > _remaining(deadline):
-            raise SourceError("Source is cooling down. Retry later.", retryable=True, retry_after=math.ceil(wait))
+            raise SourceError(
+                "Source is cooling down. Retry later.", retryable=True, retry_after=math.ceil(wait)
+            )
         time.sleep(wait)
 
 
@@ -267,7 +306,9 @@ def _body(response: http.client.HTTPResponse, limit: int) -> bytes:
     if encoding == "identity":
         return raw
     if encoding != "gzip":
-        raise SourceError("Unsupported response encoding. Please use a standard HTML, XML or JSON source.")
+        raise SourceError(
+            "Unsupported response encoding. Please use a standard HTML, XML or JSON source."
+        )
     with gzip.GzipFile(fileobj=io.BytesIO(raw)) as gz:
         content = gz.read(limit + 1)
     if len(content) > limit:
@@ -323,14 +364,18 @@ def fetch(
                     retry_after = 60
                 if retry_after:
                     with _lock:
-                        _next_request[host] = max(_next_request.get(host, 0), time.monotonic() + retry_after)
+                        _next_request[host] = max(
+                            _next_request.get(host, 0), time.monotonic() + retry_after
+                        )
                 data = _body(response, limit) if response.status == 200 else b""
                 if response.status == 206:
                     raise SourceError("Partial responses are not accepted.")
                 _remaining(deadline)
                 return Response(url, response.status, headers_out, data)
         except (http.client.HTTPException, OSError, zlib.error, EOFError):
-            raise SourceError("The HTTPS source returned an incomplete response.", retryable=True) from None
+            raise SourceError(
+                "The HTTPS source returned an incomplete response.", retryable=True
+            ) from None
         finally:
             timer.cancel()
             connection.close()

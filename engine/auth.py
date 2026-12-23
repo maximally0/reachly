@@ -81,7 +81,7 @@ async def boundary(request: Request, call_next):
                     return JSONResponse({"detail": "Reload Reachly and try again."}, 403)
                 if request.headers.get("sec-fetch-site") == "cross-site":
                     return JSONResponse({"detail": "Cross-site request rejected."}, 403)
-            length = request.headers.get("content-length", "")
+            length = request.headers.get("content-length", "0" if request.method=="DELETE" and "transfer-encoding" not in request.headers else "")
             if not length.isdecimal() or len(length) > 10 or int(length) > MAX_BODY:
                 return JSONResponse({"detail": "Use a request under 3 MB with a known length."}, 413)
     response = await call_next(request)
@@ -211,6 +211,7 @@ def info(request: Request):
         "remote": remote(),
         "setup_required": bool(os.getenv("REACHLY_SETUP_CODE")),
         "authenticated": False,
+        "demo_enabled":os.getenv("REACHLY_DISABLE_DEMO")!="1",
         "desktop": bool(os.getenv("REACHLY_DESKTOP")),
     }
     if request.cookies.get(cookie()):
@@ -227,6 +228,7 @@ def info(request: Request):
 def demo(request: Request, response: Response):
     from .demo import seed
 
+    require(os.getenv("REACHLY_DISABLE_DEMO")!="1","Demo is disabled on this server.",403)
     throttle("demo-" + client(request), 20)
     with transaction() as con:
         space = create(con, "sample-" + uid(), "Meridian")

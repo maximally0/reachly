@@ -1,6 +1,5 @@
 """Source-first business research, using page metadata, schema.org and visible excerpts."""
 
-import json
 import re
 import time
 from collections.abc import Iterable
@@ -10,35 +9,68 @@ from urllib.parse import unquote, urlsplit
 from bs4 import BeautifulSoup, Tag
 
 from .criteria import clean, sector
-from .pages import PublicSite, domain, evidence_link, parse_html
+from .pages import PublicSite, domain, evidence_link, one_or_many, parse_html, schema_items
 from .signals import page_signals
 from .transport import SourceError, now
 from .verification import normalize_email
 
 _ORGS = {
-    "Organization", "Corporation", "LocalBusiness", "ProfessionalService", "EducationalOrganization",
-    "LegalService", "Attorney", "AccountingService", "MedicalOrganization", "FinancialService",
-    "RealEstateAgent", "Restaurant", "Hotel", "OnlineStore", "Dentist", "EmploymentAgency",
+    "Organization",
+    "Corporation",
+    "LocalBusiness",
+    "ProfessionalService",
+    "EducationalOrganization",
+    "LegalService",
+    "Attorney",
+    "AccountingService",
+    "MedicalOrganization",
+    "FinancialService",
+    "RealEstateAgent",
+    "Restaurant",
+    "Hotel",
+    "OnlineStore",
+    "Dentist",
+    "EmploymentAgency",
 }
 _INDUSTRIES = {
-    "LegalService": "Legal services", "Attorney": "Legal services", "AccountingService": "Accounting",
-    "MedicalOrganization": "Health care", "FinancialService": "Financial services",
-    "RealEstateAgent": "Real estate", "Restaurant": "Restaurants", "Hotel": "Hospitality",
-    "OnlineStore": "E-commerce", "Dentist": "Dental", "EmploymentAgency": "Recruitment",
+    "LegalService": "Legal services",
+    "Attorney": "Legal services",
+    "AccountingService": "Accounting",
+    "MedicalOrganization": "Health care",
+    "FinancialService": "Financial services",
+    "RealEstateAgent": "Real estate",
+    "Restaurant": "Restaurants",
+    "Hotel": "Hospitality",
+    "OnlineStore": "E-commerce",
+    "Dentist": "Dental",
+    "EmploymentAgency": "Recruitment",
 }
-_EMAIL = re.compile(r"(?<![\w.+%'-])[\w.%+'-]{1,64}@[\w.-]{1,235}\.[a-zA-Z]{2,63}\b")
+# Require a complete visible token. Matching a suffix of an unusual or malformed
+# address could silently invent a different recipient at the same company.
+_EMAIL = re.compile(
+    r"(?:^|(?<=[\s<(\[:,;]))[\w.!#$%&'*+/=?^\x60{|}~-]{1,64}@"
+    r"[\w.-]{1,235}\.[a-zA-Z]{2,63}(?=$|[\s>\]),;!?]|\.(?:\s|$))"
+)
 _SERVICE_HEADER = re.compile(
     r"^(?:(?:our |featured |legal |core )?(?:products|services|solutions|practice areas)|what we do)$",
     re.I,
 )
 _PRIVATE = {
-    "abuse", "postmaster", "unsubscribe", "webmaster", "dmarc", "noreply", "no-reply",
-    "privacy", "security", "legalnotice", "support-ticket", "do-not-reply", "donotreply", "mailer-daemon",
+    "abuse",
+    "postmaster",
+    "unsubscribe",
+    "webmaster",
+    "dmarc",
+    "noreply",
+    "no-reply",
+    "privacy",
+    "security",
+    "legalnotice",
+    "support-ticket",
+    "do-not-reply",
+    "donotreply",
+    "mailer-daemon",
 }
-
-
-def _one_or_many(value: Any) -> list[Any]:
-    return value if isinstance(value, list) else [value]
 
 
 def _meta(soup: BeautifulSoup, *names: str) -> str:
@@ -53,25 +85,11 @@ def _text(tag: Tag | None, length: int = 220) -> str:
     return clean(tag.get_text(" ", strip=True), length) if tag else ""
 
 
-def _schema(soup: BeautifulSoup) -> Iterable[dict[str, Any]]:
-    """Treat JSON-LD as untrusted data. Do not dereference a context, @id or remote script."""
-    for tag in soup.find_all("script", type="application/ld+json", limit=15):
-        if not tag.string or len(tag.string) > 120000:
-            continue
-        try:
-            parsed = json.loads(tag.string)
-        except (ValueError, RecursionError):
-            continue
-        for obj in _one_or_many(parsed)[:70]:
-            if isinstance(obj, dict):
-                for node in _one_or_many(obj.get("@graph", obj))[:100]:
-                    if isinstance(node, dict):
-                        yield node
-
-
 def _about_links(soup: BeautifulSoup, url: str) -> list[str]:
     choices = {}
     for link in soup.find_all("a", href=True, limit=240):
+        if "nofollow" in {rel.casefold() for rel in link.get("rel", [])}:
+            continue
         href = evidence_link(url, link["href"])
         if not href or href == url or domain(href) != domain(url):
             continue
@@ -79,7 +97,10 @@ def _about_links(soup: BeautifulSoup, url: str) -> list[str]:
         if parts.query or parts.path.count("/") > 4:
             continue
         label = " ".join((_text(link, 70), parts.path)).casefold()
-        if re.search(r"\b(?:unsubscribe|login|logout|register|account|download|book|delete|submit|admin|sign)\b", label):
+        if re.search(
+            r"\b(?:unsubscribe|login|logout|register|account|download|book|delete|submit|admin|sign)\b",
+            label,
+        ):
             continue
         for key, pattern in (
             ("contact", r"contact(?: us)?|our team|leadership|our people|attorneys"),
@@ -92,14 +113,14 @@ def _about_links(soup: BeautifulSoup, url: str) -> list[str]:
 
 
 def _products(item: dict[str, Any]) -> Iterable[str]:
-    for offer in _one_or_many(item.get("makesOffer"))[:20]:
+    for offer in one_or_many(item.get("makesOffer"))[:20]:
         if isinstance(offer, dict):
             offered = offer.get("itemOffered") or offer
             if isinstance(offered, dict):
                 yield clean(offered.get("name"), 120)
     catalog = item.get("hasOfferCatalog")
     if isinstance(catalog, dict):
-        for product in _one_or_many(catalog.get("itemListElement"))[:20]:
+        for product in one_or_many(catalog.get("itemListElement"))[:20]:
             if isinstance(product, dict):
                 offered = product.get("itemOffered") or product
                 if isinstance(offered, dict):
@@ -134,7 +155,7 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
     industry = ""
 
     def record(raw: object, confidence: int, name: str = "", role: str = "") -> None:
-        address = clean(raw, 280).removeprefix("mailto:")
+        address = raw.strip().removeprefix("mailto:") if isinstance(raw, str) else ""
         if not address or "@" not in address or len(contacts) >= 12:
             return
         email = normalize_email(address)
@@ -145,17 +166,23 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
             return
         key = email.lower()
         if key not in contacts or contacts[key]["confidence"] < confidence:
-            contacts[key] = {"email": key, "name": name, "role": role, "source": url, "confidence": confidence}
+            contacts[key] = {
+                "email": key,
+                "name": name,
+                "role": role,
+                "source": url,
+                "confidence": confidence,
+            }
 
     def person(node: object) -> None:
         if isinstance(node, dict):
             label = clean(node.get("name"), 140)
             role = clean(node.get("jobTitle") or node.get("contactType"), 140)
-            for address in _one_or_many(node.get("email"))[:3]:
+            for address in one_or_many(node.get("email"))[:3]:
                 record(address, 96 if label else 90, label, role)
 
-    for item in _schema(soup):
-        types = [kind for kind in _one_or_many(item.get("@type")) if isinstance(kind, str)]
+    for item in schema_items(soup):
+        types = [kind for kind in one_or_many(item.get("@type")) if isinstance(kind, str)]
         if "Person" in types or "ContactPoint" in types:
             person(item)
         if "Product" in types or "Service" in types:
@@ -171,9 +198,9 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
         industry = industry or next((_INDUSTRIES[t] for t in types if t in _INDUSTRIES), "")
         services.extend(_products(item))
         for key in ("employee", "founder", "contactPoint", "member"):
-            for employee in _one_or_many(item.get(key))[:20]:
+            for employee in one_or_many(item.get(key))[:20]:
                 person(employee)
-        for address in _one_or_many(item.get("email"))[:5]:
+        for address in one_or_many(item.get("email"))[:5]:
             record(address, 90)
     # An email attributed to a named person must come from the same structured record.
     for link in soup.find_all("a", href=re.compile(r"^mailto:", re.I), limit=30):
@@ -186,7 +213,9 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
     if not description:
         for paragraph in main.find_all("p", limit=35):
             text = _text(paragraph, 650)
-            if len(text) >= 50 and not re.search(r"cookies?|privacy policy|accept all|javascript", text, re.I):
+            if len(text) >= 50 and not re.search(
+                r"cookies?|privacy policy|accept all|javascript", text, re.I
+            ):
                 description = text
                 break
     if not description:
@@ -234,7 +263,9 @@ def research(url: str) -> dict[str, Any]:
                 values[key] = page[key]
                 provenance[key] = page["source"]["url"]
                 break
-    all_contacts = sorted((c for page in pages for c in page["contacts"]), key=lambda c: -c["confidence"])
+    all_contacts = sorted(
+        (c for page in pages for c in page["contacts"]), key=lambda c: -c["confidence"]
+    )
     contacts: dict[str, dict[str, Any]] = {}
     for contact in all_contacts:
         contacts.setdefault(contact["email"], contact)
@@ -245,18 +276,27 @@ def research(url: str) -> dict[str, Any]:
             services.setdefault(service, page["source"]["url"])
         for event in page["signals"]:
             events.setdefault(event["title"].casefold(), event)
+    if services:
+        provenance["services"] = next(iter(services.values()))
     inferred = {}
     if not values["industry"]:
-        label = sector(" ".join([values["company"], values["description"], values["positioning"], *services]))
+        label = sector(
+            " ".join([values["company"], values["description"], values["positioning"], *services])
+        )
         if label:
             inferred["industry"] = label
     # An extraction coverage score, not a probability of truth or fit.
     coverage = sum(
-        weight for key, weight in (("company", 20), ("description", 30), ("industry", 10), ("positioning", 10))
+        weight
+        for key, weight in (("company", 20), ("description", 30), ("industry", 10), ("positioning", 10))
         if values[key]
     )
     coverage += 15 * bool(services) + 10 * bool(contacts) + 5 * (len(pages) > 1)
-    if not any(values.values()) and not contacts and not services:
+    if (
+        not any(values[key] for key in ("description", "industry", "positioning"))
+        and not contacts
+        and not services
+    ):
         raise SourceError("No readable business evidence. Choose a static About or Contact page.")
     return {
         **values,

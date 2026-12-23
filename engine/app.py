@@ -50,6 +50,7 @@ def state(s, export=False):
         "slug": s.slug,
         "created": s.created,
         "settings": s.settings,
+        "scope": s.actor,
     }
     data["jobs"] = s.jobs()
     if owner:
@@ -132,9 +133,22 @@ def build():
             )
             return {"version": __version__, "status": "ok", "worker": ready}
 
+    @api.get("/api/scope")
+    def scope(request: Request):
+        with auth.authorized(request, "read", False) as s:
+            return {"scope": s.actor, "demo": s.demo, "id": s.id}
+
+    @api.get("/api/records/{kind}")
+    def records(kind: str, request: Request):
+        require(kind in {"lead","search","draft","jobs","campaign","signal","usage"}, "Unavailable collection.",404)
+        with auth.authorized(request, "read", False) as s:
+            return s.jobs() if kind=="jobs" else s.all(kind, LIMITS.get(kind))
+
     @api.get("/api/state")
     def snapshot(request: Request):
         with auth.authorized(request, "read", False) as s:
+            if s.actor!="owner":
+                return {"workspace":{"scope":s.actor,"demo":s.demo,"id":s.id}}
             return state(s)
 
     @api.get("/api/export")
