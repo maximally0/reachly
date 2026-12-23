@@ -1,0 +1,4 @@
+# Install next to reachly.caddy on the reverse proxy host and replace this domain.
+outreach.example.org {
+    import reachly.caddy 127.0.0.1:7788
+}

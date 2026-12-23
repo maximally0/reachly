@@ -1,0 +1,19 @@
+# Use behind an HTTPS reverse proxy. These secrets are provided by the operator.
+x-secure: &secure
+  environment:
+    REACHLY_ORIGIN: "${REACHLY_ORIGIN:?Set the public HTTPS origin}"
+    REACHLY_DISABLE_DEMO: "${REACHLY_DISABLE_DEMO:-1}"
+    REACHLY_SETUP_CODE_FILE: /run/secrets/setup-code
+    REACHLY_KEY_FILE: /run/secrets/vault-key
+    REACHLY_REQUIRE_HTTPS: "1"
+  secrets: [setup-code, vault-key]
+services:
+  api:
+    <<: *secure
+  worker:
+    <<: *secure
+secrets:
+  setup-code:
+    file: "${REACHLY_SECRETS_DIR:?Choose a private secrets directory}/setup-code"
+  vault-key:
+    file: "${REACHLY_SECRETS_DIR:?Choose a private secrets directory}/vault.key"

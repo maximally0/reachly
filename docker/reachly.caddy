@@ -1,0 +1,9 @@
+# Shared by the example and the isolated local TLS integration test.
+request_body {
+    max_size 3145728
+}
+reverse_proxy {args[0]} {
+    # The upstream accepts HTTP on the trusted hop and ignores forwarded headers.
+    # Keep trailing-slash redirects on the secure origin.
+    header_down Location "^http://" "https://"
+}

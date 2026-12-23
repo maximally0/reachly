@@ -1,0 +1,32 @@
+# Local-only test CA. Its certificate is trusted only by the Python test client.
+services:
+  caddy:
+    image: caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    tmpfs:
+      - /tmp:rw,nosuid,nodev,noexec,size=8m,mode=1777
+      - /data:rw,nosuid,nodev,noexec,size=8m,uid=10001,gid=10001,mode=0700
+      - /config:rw,nosuid,nodev,noexec,size=8m,uid=10001,gid=10001,mode=0700
+    configs:
+      - source: test-caddyfile
+        target: /etc/caddy/Caddyfile
+      - source: reachly-proxy
+        target: /etc/caddy/reachly.caddy
+    ports:
+      - "127.0.0.1:${REACHLY_TLS_TEST_PORT:?Choose an isolated local port}:8443"
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "test", "-s", "/data/caddy/pki/authorities/local/root.crt"]
+      interval: 3s
+      timeout: 2s
+      retries: 8
+configs:
+  test-caddyfile:
+    file: ./docker/Caddyfile.test
+  reachly-proxy:
+    file: ./docker/reachly.caddy

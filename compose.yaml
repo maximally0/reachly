@@ -1,0 +1,50 @@
+# The web server and worker use one local image and a private named data volume.
+x-engine: &engine
+  image: ${COMPOSE_PROJECT_NAME:-reachly}-app:local
+  pull_policy: never
+  init: true
+  restart: unless-stopped
+  stop_grace_period: 90s
+  read_only: true
+  user: "10001:10001"
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 128
+  tmpfs:
+    - /tmp:rw,nosuid,nodev,noexec,size=64m,mode=1777
+  volumes:
+    - reachly-data:/var/lib/reachly
+  environment:
+    REACHLY_ORIGIN: "${REACHLY_ORIGIN:-http://127.0.0.1:${REACHLY_PORT:-7788}}"
+    REACHLY_WORKER: separate
+    REACHLY_DISABLE_DEMO: "${REACHLY_DISABLE_DEMO:-0}"
+  logging:
+    driver: local
+    options:
+      max-size: "10m"
+      max-file: "3"
+
+services:
+  api:
+    <<: *engine
+    build:
+      context: .
+      target: release
+    ports:
+      - "127.0.0.1:${REACHLY_PORT:-7788}:7788"
+
+  worker:
+    <<: *engine
+    command: ["python", "-m", "engine", "worker"]
+    depends_on:
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "docker/health.py", "worker"]
+      interval: 10s
+      timeout: 5s
+      start_period: 15s
+      retries: 4
+
+volumes:
+  reachly-data:

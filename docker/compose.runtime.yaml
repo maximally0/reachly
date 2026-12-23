@@ -1,0 +1,5 @@
+# API-only integration tests. This image intentionally omits the web export.
+services:
+  api:
+    build:
+      target: runtime
