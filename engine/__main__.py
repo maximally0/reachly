@@ -1,7 +1,7 @@
 import argparse
 import os
-import threading
 import signal
+import threading
 from pathlib import Path
 
 import uvicorn
@@ -36,9 +36,9 @@ def main():
         return
     initialize()
     if args.command == "worker":
-        stop=threading.Event()
-        for sig in (signal.SIGINT,signal.SIGTERM):
-            signal.signal(sig,lambda *_:stop.set())
+        stop = threading.Event()
+        for sig in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sig, lambda *_: stop.set())
         loop(stop)
     elif args.command == "backup":
         if not args.output:

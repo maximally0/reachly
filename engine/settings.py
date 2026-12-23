@@ -69,7 +69,7 @@ def update(body: Settings, request: Request):
 
 
 class Provider(Input):
-    storage_rights:bool=False
+    storage_rights: bool = False
     api_key: str = Field(default="", max_length=4000)
     model: str = Field(default="", max_length=140)
     endpoint: str = Field(default="", max_length=400)
@@ -81,8 +81,8 @@ class Provider(Input):
 @router.put("/providers/{provider}")
 def save_provider(provider: str, body: Provider, request: Request):
     require(provider in AVAILABLE, "Unknown provider.", 404)
-    if provider=="brave":
-        require(body.storage_rights,"Confirm that your plan allows storing results.")
+    if provider == "brave":
+        require(body.storage_rights, "Confirm that your plan allows storing results.")
     if provider in MODELS:
         require(body.model, "Enter the exact model ID.")
     if provider in ("searxng", "reacher"):
@@ -121,7 +121,9 @@ def remove_provider(provider: str, request: Request):
 
 def address(value):
     try:
-        return validate_email(value, check_deliverability=False, allow_smtputf8=False).normalized.lower()
+        return validate_email(
+            value, check_deliverability=False, allow_smtputf8=False
+        ).ascii_email.lower()
     except EmailNotValidError:
         raise ValueError("Use a complete business email address.") from None
 

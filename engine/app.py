@@ -140,15 +140,19 @@ def build():
 
     @api.get("/api/records/{kind}")
     def records(kind: str, request: Request):
-        require(kind in {"lead","search","draft","jobs","campaign","signal","usage"}, "Unavailable collection.",404)
+        require(
+            kind in {"lead", "search", "draft", "jobs", "campaign", "signal", "usage"},
+            "Unavailable collection.",
+            404,
+        )
         with auth.authorized(request, "read", False) as s:
-            return s.jobs() if kind=="jobs" else s.all(kind, LIMITS.get(kind))
+            return s.jobs() if kind == "jobs" else s.all(kind, LIMITS.get(kind))
 
     @api.get("/api/state")
     def snapshot(request: Request):
         with auth.authorized(request, "read", False) as s:
-            if s.actor!="owner":
-                return {"workspace":{"scope":s.actor,"demo":s.demo,"id":s.id}}
+            if s.actor != "owner":
+                return {"workspace": {"scope": s.actor, "demo": s.demo, "id": s.id}}
             return state(s)
 
     @api.get("/api/export")

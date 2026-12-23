@@ -17,6 +17,8 @@ from collections.abc import Mapping
 from typing import Any
 from urllib.parse import urlencode
 
+import idna
+
 type Config = Mapping[str, Any]
 type Data = dict[str, Any]
 
@@ -40,8 +42,8 @@ def required(config: Config, key: str, *, maxlen: int = 8192) -> str:
 def hostname(value: str) -> str:
     """Accept hostnames only. Reject ambiguous numeric, literal and scoped IP forms."""
     try:
-        host = value.encode("idna").decode("ascii").lower()
-    except (AttributeError, UnicodeError):
+        host = idna.encode(value, uts46=True, std3_rules=True).decode("ascii").lower()
+    except (AttributeError, UnicodeError, TypeError):
         raise ProviderError("Enter a valid public hostname.") from None
     labels = host.split(".")
     if (

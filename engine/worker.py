@@ -134,9 +134,7 @@ def run_job(job):
         existing = db.one("SELECT status,attempts FROM jobs WHERE id=?", (job["id"],))
         if not existing or existing["attempts"] != job["attempts"]:
             return True
-        if existing["status"] not in ("running", "sending") and not (
-            action in OUTBOUND and existing["status"] == "done"
-        ):
+        if existing["status"] not in ("running", "sending"):
             return True
         s = Space(db, job["wid"])
         if action == "node" and status == "failed":

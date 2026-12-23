@@ -80,6 +80,13 @@ def research(wid, p):
             "researched": now() if result["sources"] else 0,
         }
         evidence = next((r["url"] for r in result["sources"]), lead["website"])
+        if (
+            row["name"] == row["domain"]
+            and result.get("company")
+            and row["provenance"].get("name") != "Edited by owner"
+        ):
+            patch["name"] = result["company"][:180]
+            row["provenance"]["name"] = evidence
         for field in ("description", "industry", "services", "positioning"):
             if result.get(field) and row["provenance"].get(field) != "Edited by owner":
                 patch[field] = result[field]

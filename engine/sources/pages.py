@@ -59,11 +59,21 @@ def _rules(host: str, deadline: float) -> Protego:
         if response.status in {401, 403}:
             raise SourceError("The website restricted access to its crawler policy.")
         response.check()
-        text = response.text
+        text = response.text.removeprefix("\ufeff")
+        directives = [
+            line.strip()
+            for line in text.splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
         if (
             re.search(r"<(?:html|!doctype|head|body)\b", text[:1024], re.I)
             or "\x00" in text
             or "\ufffd" in text
+            or (
+                directives
+                and not any(re.match(r"user-agent\s*:\s*[^#\s]", line, re.I) for line in directives)
+                and not all(re.match(r"sitemap\s*:", line, re.I) for line in directives)
+            )
         ):
             raise SourceError("Could not read this site's crawler policy. Choose a different source.")
         try:
@@ -79,6 +89,8 @@ def _interval(policy: Protego) -> float:
     if rate:
         if rate.requests <= 0:
             raise SourceError("The website does not allow automated requests.")
+        if rate.seconds > 15 * rate.requests:
+            raise SourceError("The site's request interval exceeds the research time budget.")
         delay = max(delay, rate.seconds / rate.requests)
     if not math.isfinite(delay) or delay > 15:
         raise SourceError("The site's crawl delay exceeds the research time budget.")

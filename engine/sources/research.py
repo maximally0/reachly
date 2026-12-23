@@ -55,6 +55,7 @@ _SERVICE_HEADER = re.compile(
     r"^(?:(?:our |featured |legal |core )?(?:products|services|solutions|practice areas)|what we do)$",
     re.I,
 )
+_CONTACT_SCHEMA = re.compile(r"(?:^|\s)https?://schema\.org/(?:Person|ContactPoint)/?(?:\s|$)")
 _PRIVATE = {
     "abuse",
     "postmaster",
@@ -145,6 +146,53 @@ def _visible_services(soup: BeautifulSoup) -> Iterable[str]:
                 yield label
 
 
+def _contact_cards(soup: BeautifulSoup) -> Iterable[dict[str, Any]]:
+    """Read directly attributed schema.org microdata, never nearby or nested contact details."""
+    for card in soup.find_all(attrs={"itemscope": True, "itemtype": _CONTACT_SCHEMA}, limit=45):
+        fields: dict[str, set[str]] = {}
+        for tag in card.find_all(attrs={"itemprop": True}, limit=45):
+            if tag.has_attr("itemscope") or tag.find_parent(attrs={"itemscope": True}) is not card:
+                continue
+            if tag.name in {"a", "area", "link"}:
+                href = str(tag.get("href", ""))
+                if not href.lower().startswith("mailto:"):
+                    continue
+                value = unquote(href[7:].split("?")[0])
+            elif tag.name == "meta":
+                value = str(tag.get("content", ""))
+            elif tag.name == "data":
+                value = str(tag.get("value", ""))
+            elif tag.find(attrs={"itemscope": True}):
+                continue
+            else:
+                value = tag.get_text(" ", strip=True)
+            if not value or len(value) > 280:
+                continue
+            for prop in str(tag["itemprop"]).split():
+                if prop in {"name", "jobTitle", "contactType", "email"}:
+                    fields.setdefault(prop, set()).add(value)
+        # A card naming several people cannot reliably bind an email to any one of them.
+        if "email" in fields and all(len(options) == 1 for options in fields.values()):
+            kind = "ContactPoint" if "/ContactPoint" in str(card["itemtype"]) else "Person"
+            yield {"@type": kind, **{key: next(iter(options)) for key, options in fields.items()}}
+
+
+def _merge_contact(book: dict[str, dict[str, Any]], contact: dict[str, Any]) -> None:
+    key = contact["email"]
+    if contact.get("ambiguous"):
+        book[key] = contact
+        return
+    prior = book.get(key)
+    if prior:
+        if prior.get("ambiguous"):
+            return
+        if prior["name"] and contact["name"] and prior["name"].casefold() != contact["name"].casefold():
+            book[key] = {**prior, "name": "", "role": "", "confidence": 72, "ambiguous": True}
+            return
+    if not prior or contact["confidence"] > prior["confidence"]:
+        book[key] = contact
+
+
 def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
     title = _text(soup.title)
     org_name = _meta(soup, "og:site_name")
@@ -156,7 +204,11 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
 
     def record(raw: object, confidence: int, name: str = "", role: str = "") -> None:
         address = raw.strip().removeprefix("mailto:") if isinstance(raw, str) else ""
-        if not address or "@" not in address or len(contacts) >= 12:
+        if (
+            not address
+            or "@" not in address
+            or (len(contacts) >= 12 and address.lower() not in contacts)
+        ):
             return
         email = normalize_email(address)
         if not email or email.rsplit("@", 1)[1].removeprefix("www.") != domain(url):
@@ -165,19 +217,25 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
         if local_part.split("+", 1)[0] in _PRIVATE or local_part.endswith((".png", ".jpg")):
             return
         key = email.lower()
-        if key not in contacts or contacts[key]["confidence"] < confidence:
-            contacts[key] = {
+        _merge_contact(
+            contacts,
+            {
                 "email": key,
                 "name": name,
                 "role": role,
                 "source": url,
                 "confidence": confidence,
-            }
+            },
+        )
 
     def person(node: object) -> None:
         if isinstance(node, dict):
             label = clean(node.get("name"), 140)
             role = clean(node.get("jobTitle") or node.get("contactType"), 140)
+            if "@" in label:
+                label = ""
+            if "ContactPoint" in one_or_many(node.get("@type")):
+                role, label = role or label, ""
             for address in one_or_many(node.get("email"))[:3]:
                 record(address, 96 if label else 90, label, role)
 
@@ -202,6 +260,8 @@ def _extract(soup: BeautifulSoup, url: str) -> dict[str, Any]:
                 person(employee)
         for address in one_or_many(item.get("email"))[:5]:
             record(address, 90)
+    for card in _contact_cards(soup):
+        person(card)
     # An email attributed to a named person must come from the same structured record.
     for link in soup.find_all("a", href=re.compile(r"^mailto:", re.I), limit=30):
         address = unquote(link["href"][7:].split("?")[0])
@@ -263,15 +323,12 @@ def research(url: str) -> dict[str, Any]:
                 values[key] = page[key]
                 provenance[key] = page["source"]["url"]
                 break
-    all_contacts = sorted(
-        (c for page in pages for c in page["contacts"]), key=lambda c: -c["confidence"]
-    )
     contacts: dict[str, dict[str, Any]] = {}
-    for contact in all_contacts:
-        contacts.setdefault(contact["email"], contact)
     services: dict[str, str] = {}
     events: dict[str, dict[str, str]] = {}
     for page in pages:
+        for contact in page["contacts"]:
+            _merge_contact(contacts, contact)
         for service in page["services"]:
             services.setdefault(service, page["source"]["url"])
         for event in page["signals"]:
@@ -285,7 +342,7 @@ def research(url: str) -> dict[str, Any]:
         )
         if label:
             inferred["industry"] = label
-    # An extraction coverage score, not a probability of truth or fit.
+    # Coverage measures which fields have evidence.
     coverage = sum(
         weight
         for key, weight in (("company", 20), ("description", 30), ("industry", 10), ("positioning", 10))
@@ -309,7 +366,7 @@ def research(url: str) -> dict[str, Any]:
         "provenance": provenance,
         "skipped": skipped,
         "inferred": inferred,
-        "contacts": list(contacts.values())[:12],
+        "contacts": sorted(contacts.values(), key=lambda c: -c["confidence"])[:12],
         "services": list(services)[:12],
         "service_sources": dict(list(services.items())[:12]),
         "signals": list(events.values())[:12],

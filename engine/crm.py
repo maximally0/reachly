@@ -30,6 +30,16 @@ def domain_name(value):
     return name
 
 
+def canonical(value: str) -> str:
+    if not value:
+        return ""
+    local, domain = value.strip().rsplit("@", 1)
+    host = idna.encode(domain, uts46=True, std3_rules=True).decode("ascii").lower()
+    if not local.isascii() or len(local) + len(host) > 253:
+        raise ValueError("Use an ASCII mailbox name and valid domain.")
+    return local.lower() + "@" + host
+
+
 class Lead(Input):
     name: str = Field(min_length=1, max_length=180)
     domain: str = Field(min_length=3, max_length=500)
@@ -70,7 +80,7 @@ class Lead(Input):
     def address(cls, v):
         if v and not re.fullmatch(r"[^\s<>;,@]+@[^\s<>;,@]+\.[^\s<>;,@]+", v):
             raise ValueError("Use one complete address or leave the email blank.")
-        return v.lower()
+        return canonical(v)
 
 
 def create_lead(s: Space, entry: Lead, **extra):
@@ -106,6 +116,8 @@ def unapprove(s, lead_id):
 
 
 def set_contact(s, row, **patch):
+    if "email" in patch:
+        patch["email"] = canonical(patch["email"])
     if patch.get("email", row["email"]).lower() != row["email"].lower():
         patch.update(verification="unchecked", verified_at=0, verified_email="")
         unapprove(s, row["id"])
@@ -121,7 +133,11 @@ def leads(request: Request):
 @router.post("/leads")
 def add(body: Lead, request: Request):
     with authorized(request, "prepare") as s:
-        require(s.actor == "owner" or (not body.basis and body.stage == "New"), "Only the owner can record a contact basis or pipeline stage.", 403)
+        require(
+            s.actor == "owner" or (not body.basis and body.stage == "New"),
+            "Only the owner can record a contact basis or pipeline stage.",
+            403,
+        )
         row, added = create_lead(s, body)
         s.audit("Added prospect" if added else "Matched existing prospect", row["name"], s.actor)
         return {"lead": row, "added": added}
@@ -216,7 +232,9 @@ def export_csv(kind: str, request: Request):
                 ["created", "provider", "model", "input_tokens", "output_tokens", "credits", "cost_usd"],
             ),
         }
-        require(kind != "messages" or s.actor == "owner", "Only the owner can export mailbox history.",403)
+        require(
+            kind != "messages" or s.actor == "owner", "Only the owner can export mailbox history.", 403
+        )
         require(kind in mapping, "Unavailable export.", 404)
         table, fields = mapping[kind]
         out = io.StringIO()

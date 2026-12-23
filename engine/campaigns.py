@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import Field, field_validator
 
 from .auth import Input, authorized, client, throttle
-from .crm import signature
+from .crm import canonical, signature
 from .settings import safe_timezone
 from .store import Space, digest, dump, now, public_origin, remote, require, transaction
 
@@ -54,7 +54,10 @@ def start_at(schedule, timezone):
 
 
 def suppress(s, email, reason):
-    email = email.lower().strip()
+    try:
+        email = canonical(email)
+    except ValueError:
+        require(False, "Check the email address.")
     existing = s.find("suppression", email)
     if not existing:
         s.save("suppression", {"email": email, "reason": reason}, email)
@@ -154,7 +157,7 @@ def create_campaign(body: Campaign, request: Request):
 
 @router.get("/api/campaigns/{identifier}/review")
 def preflight(identifier: str, request: Request):
-    with authorized(request, "read", False) as s:
+    with authorized(request, "owner", False) as s:
         return review(s, s.get("campaign", identifier))
 
 
@@ -173,6 +176,7 @@ def control(
     with authorized(request) as s:
         c = s.get("campaign", identifier)
         if action == "test":
+            require(c["status"] != "stopped", "Campaign stopped.")
             require(body.confirm == "TEST", "Confirm the test to your own address.")
             acc = s.get("account", c["account_id"])
             require(acc["tested"], "Check the account connection first.")
@@ -218,6 +222,7 @@ def control(
                 signature=body.signature,
                 started=c.get("started", now()),
             )
+            inbound = [m["email"] for m in s.all("message") if m["direction"] == "in"]
             for item in check["items"]:
                 mail = s.get("draft", item["draft_id"])
                 payload = {
@@ -227,6 +232,7 @@ def control(
                     "step": 0,
                     "signature": signature(mail),
                     "email": mail["to"],
+                    "prior_inbound": inbound.count(mail["to"]),
                 }
                 s.enqueue("send", payload, max(c["start"], now()), dedup=f"{identifier}:{mail['id']}:0")
             if action == "resume":
@@ -306,6 +312,7 @@ def reply(identifier: str, body: Reply, request: Request):
         source = s.get("message", body.message_id)
         require(
             source["thread_id"] == identifier
+            and source["account_id"] == row["account_id"]
             and source["direction"] == "in"
             and source["classification"] == "reply",
             "Choose a human reply in this thread.",

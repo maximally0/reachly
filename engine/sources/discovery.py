@@ -112,7 +112,7 @@ def _web_results(
         if not isinstance(row, dict):
             continue
         title = _web_text(row.get("title"))
-        # A result title is evidence, not an authenticated legal company name.
+        # A title suggests a company name that still needs confirmation.
         description = _web_text(row.get("description") or row.get("content"))
         entry = _candidate(row.get("url", ""), title, description, "")
         if entry:

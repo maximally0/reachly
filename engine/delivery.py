@@ -7,9 +7,9 @@ from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from .campaigns import blocked, footer, review, suppress, unsubscribe_link
-from .crm import signature
+from .crm import canonical, signature
 from .settings import account_config
-from .store import digest, now, require, uid, workspace
+from .store import digest, dump, now, require, uid, workspace
 
 
 class Defer(Exception):
@@ -22,23 +22,34 @@ class Skip(Exception):
 
 
 def check_daily(s, messages, account, campaign=None):
-    zone = ZoneInfo(campaign["timezone"] if campaign else s.settings["timezone"])
-    date = datetime.fromtimestamp(now(), zone)
-    day = date.replace(hour=0, minute=0, second=0, microsecond=0)
-    today = [
+    def day_start(zone):
+        return datetime.fromtimestamp(now(), ZoneInfo(zone)).replace(
+            hour=0, minute=0, second=0, microsecond=0
+        )
+
+    day = day_start(s.settings["timezone"])
+    sent = [
         m
         for m in messages
-        if m["direction"] == "out"
-        and m["date"] >= int(day.timestamp())
-        and m["status"] in ("sent", "pending", "uncertain")
+        if m["direction"] == "out" and m["status"] in ("sent", "pending", "uncertain")
     ]
+    today = [m for m in sent if m["date"] >= int(day.timestamp())]
     if (
         len(today) >= s.settings["daily_limit"]
         or sum(m["account_id"] == account["id"] for m in today) >= account["daily_limit"]
-        or (campaign and sum(m["campaign_id"] == campaign["id"] for m in today) >= campaign["limit"])
     ):
         raise Defer(int((day + timedelta(days=1)).timestamp()), "Daily limit reached")
-    if not s.demo and any(m["account_id"] == account["id"] and m["date"] > now() - 30 for m in today):
+    if campaign:
+        local_day = day_start(campaign["timezone"])
+        if (
+            sum(
+                m["campaign_id"] == campaign["id"] and m["date"] >= int(local_day.timestamp())
+                for m in sent
+            )
+            >= campaign["limit"]
+        ):
+            raise Defer(int((local_day + timedelta(days=1)).timestamp()), "Campaign limit reached")
+    if not s.demo and any(m["account_id"] == account["id"] and m["date"] > now() - 30 for m in sent):
         raise Defer(now() + 30, "Spacing mailbox deliveries")
 
 
@@ -58,7 +69,11 @@ def prepare(s, job, p):
         lead = s.get("lead", thread["lead_id"])
         to = p["email"]
         require(
-            lead["email"] == to and parent["email"] == to, "Recipient changed. Review the reply again."
+            lead["email"] == to
+            and parent["email"] == to
+            and parent["thread_id"] == thread["id"]
+            and parent["account_id"] == thread["account_id"],
+            "Recipient changed. Review the reply again.",
         )
         account_id, lead_id, thread_id = thread["account_id"], lead["id"], thread["id"]
         campaign_id, reference = parent["campaign_id"], parent["message_id"]
@@ -67,6 +82,8 @@ def prepare(s, job, p):
         c = s.get("campaign", p["campaign_id"])
         account_id, campaign_id = c["account_id"], c["id"]
         if action == "test_send":
+            if c["status"] == "stopped":
+                raise Skip("Campaign stopped")
             d = s.get("draft", c["draft_ids"][0])
             require(
                 d["approved"] and signature(d) == p["signature"], "Recheck this draft before testing."
@@ -81,7 +98,7 @@ def prepare(s, job, p):
                 raise Skip("Campaign inactive")
             d = s.get("draft", p["draft_id"])
             lead = s.get("lead", p["lead_id"])
-            to, lead_id, thread_id = p["email"], lead["id"], d["id"]
+            to, lead_id, thread_id = p["email"], lead["id"], job["id"]
             errors = blocked(s, lead, c, d)
             if errors:
                 raise Skip(", ".join(errors))
@@ -91,6 +108,10 @@ def prepare(s, job, p):
                 and c["signature"] == review(s, c)["signature"],
                 "Campaign content changed. Create a newly reviewed sequence.",
             )
+            if sum(m["direction"] == "in" and m["email"] == to for m in messages) > p.get(
+                "prior_inbound", 0
+            ):
+                raise Skip("A response arrived after launch")
             earlier = [m for m in messages if m["email"] == to and m["campaign_id"] == c["id"]]
             if any(m["direction"] == "in" for m in earlier):
                 raise Skip("Stopped after incoming mail")
@@ -105,6 +126,12 @@ def prepare(s, job, p):
                     None,
                 )
                 require(original, "Previous delivery not confirmed.")
+                if any(
+                    m["direction"] == "in" and m["email"] == to and m["date"] >= original["date"]
+                    for m in messages
+                ):
+                    raise Skip("A response arrived before follow-up")
+                thread_id = original["thread_id"]
                 reference = original["message_id"]
                 subject = "Re: " + subject
                 body = c["steps"][step - 1]["body"]
@@ -134,6 +161,7 @@ def prepare(s, job, p):
             "lead_id": lead_id,
             "thread_id": thread_id,
             "step": step,
+            "draft_id": p.get("draft_id", ""),
             "subject": subject,
             "body": body,
             "direction": "out",
@@ -201,7 +229,8 @@ def dispatch(job, p):
             s.save("thread", {**thread, "status": "Waiting"})
         s.audit("Simulated delivery" if demo else "Accepted by SMTP", row["message_id"], "worker")
         s.db.execute(
-            "UPDATE jobs SET status='done',progress=100,lease=0,updated=? WHERE id=?", (now(), job["id"])
+            "UPDATE jobs SET status='done',progress=100,lease=0,result=?,updated=? WHERE id=?",
+            (dump({"message": row["id"]}), now(), job["id"]),
         )
         return {"message": row["id"]}
 
@@ -210,7 +239,10 @@ def ingest(s, account_id, msg):
     """Retain only inbound messages matching an earlier outbound conversation."""
     classification = msg["classification"]
     address = (msg.get("bounced_email") if classification == "bounce" else msg["email"]) or msg["email"]
-    address = address.strip().lower()
+    try:
+        address = canonical(address)
+    except ValueError:
+        return None
     references = set([msg.get("in_reply_to", ""), *msg.get("references", [])]) - {""}
     items = [
         m
@@ -253,8 +285,10 @@ def ingest(s, account_id, msg):
         date = int(datetime.fromisoformat(msg["date"]).timestamp())
     except (TypeError, ValueError, KeyError):
         date = now()
-    if date < min(m["date"] for m in candidates) - 300:
-        return None
+    if date < min(m["date"] for m in candidates) - 300 or date > now() + 300:
+        if not linked:
+            return None
+        date = now()
     saved = s.save(
         "message",
         {
@@ -293,9 +327,7 @@ def ingest(s, account_id, msg):
         import json
 
         payload = json.loads(job["payload"])
-        if payload["email"] == parent["email"] and (
-            payload["step"] or payload["campaign_id"] == parent["campaign_id"]
-        ):
+        if payload["email"] == parent["email"]:
             s.db.execute(
                 "UPDATE jobs SET status='skipped',error='Stopped after incoming mail',updated=? WHERE id=?",
                 (now(), job["id"]),

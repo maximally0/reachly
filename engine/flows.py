@@ -293,7 +293,7 @@ def resume_waiting(s):
         if not mail["approved"]:
             continue
         if node["op"] == "send" and not any(
-            m["thread_id"] == mail["id"]
+            m.get("draft_id") == mail["id"]
             and m["status"] == "sent"
             and m["classification"] == "campaign"
             and m["date"] >= run["created"]

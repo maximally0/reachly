@@ -85,7 +85,7 @@ def _reacher(email: str, endpoint: str, key: str) -> tuple[str, str]:
     if smtp.get("is_disabled") is True:
         return "invalid", "Provider reports mailbox disabled"
     if reply == "safe" and smtp.get("is_deliverable") is True and smtp.get("is_catch_all") is False:
-        return "confirmed", "Provider reports acceptance, not catch-all"
+        return "confirmed", "Provider reports recipient acceptance with catch-all disabled"
     if reply == "invalid" and smtp.get("is_deliverable") is False:
         return "invalid", "Provider reports recipient rejected"
     return "unknown", "Provider check inconclusive"
