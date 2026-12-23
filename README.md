@@ -1,70 +1,111 @@
-# Reachly — landing page
+<div align="center">
 
-The marketing site for **Reachly**, an open-source, self-hosted AI outbound engine.
-One page: a painted blue-sky hero with a floating product preview, six feature
-blocks, the six-stage outbound workflow, provider integrations, self-hosting,
-infrastructure economics, an FAQ, and an oversized footer wordmark.
+<img src="docs/launch/readme.jpg" width="100%" alt="Reachly. Your outbound engine. Sample workspace with prospects, verified addresses and replies.">
 
-## Stack
+# Reachly
 
-- Next.js 16.5.1 (App Router, Cache Components) with React 19
-- TypeScript and Tailwind CSS v4 — design tokens live in `src/app/globals.css`
-- Motion 15 and Lenis for entrance and scroll motion, both skipped under
-  `prefers-reduced-motion`
-- Geist and Geist Mono via `next/font/google`, Lucide icons
+**Find a company, check the evidence and start a conversation from a workspace you control.**
 
-## Run locally
+[Watch the 67-second tour](docs/launch/reachly-tour.mp4) · [First campaign](docs/first-campaign.md) · [Install](#install) · [API and agents](docs/architecture/interfaces.md) · [Contribute](CONTRIBUTING.md)
 
-```bash
-npm install
-npm run dev
+</div>
+
+Reachly brings discovery, company research, address checks, drafts, sending and replies into one application. Run it on a laptop or a server. Start with the built-in directory and a local writing template. Connect an AI model or another data provider when you have a reason to.
+
+**0.2.0 · Local preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Test evidence](TEST_REPORT.md) and [remaining release checks](RELEASE_CHECKLIST.md) travel with the source.
+
+## See one company through the whole workflow
+
+Try **“US immigration law firms with 5–30 employees working on O-1 and EB-1A cases.”** Explore the sample directory, open a match and inspect its source. In a private workspace you can use Wikidata or your own permitted websites and lists. The search explains its estimate and identifies gaps in the available data.
+
+<table>
+<tr><td width="50%"><a href="public/screens/discover.webp"><img src="public/screens/discover.webp" alt="Natural-language search with an explicit sample directory"></a><br><b>Choose your sources</b><br>Search, inspect fit and save a reusable list.</td>
+<td width="50%"><a href="public/screens/profile.webp"><img src="public/screens/profile.webp" alt="Company profile with research links and a separate contact check"></a><br><b>Check the evidence</b><br>Open the source, review a contact and record the basis for outreach.</td></tr>
+<tr><td><a href="public/screens/workflows.webp"><img src="public/screens/workflows.webp" alt="Workflow steps and a conditional path on the visual canvas"></a><br><b>Build a workflow</b><br>Move nodes by keyboard or pointer. Preview costs and inspect each run.</td>
+<td><a href="public/screens/inbox.webp"><img src="public/screens/inbox.webp" alt="Sample campaign reply, assignment and an editable reply box"></a><br><b>Stay in the conversation</b><br>Replies stop later touches. Review every response before it leaves.</td></tr>
+</table>
+
+## Install
+
+Choose one path. Each installation has its own database. The desktop program and the web server can run side by side.
+
+| Path | Start here |
+| --- | --- |
+| **Windows 11 x64** | In the local release folder, open `Reachly-0.2.0-windows-amd64-portable.exe`. Or extract the entire Windows ZIP and open `Reachly.exe`. Keep the neighboring files together. Requires WebView2. |
+| **Debian 13 x86-64** | Open the `.deb` in a package installer and select Reachly from Applications, or extract the [portable archive](docs/architecture/linux-desktop.md). GTK and WebKitGTK are system libraries. |
+| **macOS or other Linux** | Use the browser with Docker or a source install. See the [native build guide](docs/architecture/desktop.md) for the unverified macOS recipe. |
+| **Server** | Use [Compose, PostgreSQL and HTTPS](docs/architecture/deploy.md) for a continuously running worker, with a separate setup code, encryption key and backups. |
+| **Developers** | Use the source checkout below. [Development guide](CONTRIBUTING.md) includes hot reload, tests, adapters and native builds. |
+
+The desktop artifacts are unsigned local previews. Obtain them only from a trusted source. Check the included SHA-256 manifest and publisher before use. No public binary download is implied by this checkout.
+
+### With Docker
+
+In the platform checkout or extracted source archive, with Docker running and Compose v2 installed, run
+
+```sh
+docker compose up --build --wait
 ```
 
-Open http://localhost:3000.
+Open **[Reachly on this computer](http://127.0.0.1:7788/app/)** and choose **Explore the demo**. The default deployment binds to loopback and keeps data in a named volume. `docker compose down` stops both processes and retains the volume. Never add `-v` unless you intend to erase that storage.
 
-```bash
-npm run build     # production build (the page is fully prerendered)
-npm run start     # serve the build
-npx tsc --noEmit  # type check
-npx eslint .      # lint
+### From source
+
+Use Node.js 22 with npm and [uv](https://docs.astral.sh/uv/). The project selects Python 3.13. From the root of the extracted platform source, run
+
+```sh
+uv run --locked python scripts/start.py
 ```
 
-## Structure
+The first run installs locked packages and builds the interface. Open [the app](http://127.0.0.1:7788/app/), [the guides](http://127.0.0.1:7788/docs/) or [the template gallery](http://127.0.0.1:7788/gallery/). Stop with Ctrl+C. To reuse that build, run `uv run --locked python scripts/start.py --reuse-build`. If port 7788 is occupied, append `--port 7790` and open that port.
 
+## Your first five minutes
+
+1. Choose **Explore the demo**. The blue Demo indicator marks simulated data and mail.
+2. In **Discover**, find companies, select Park Avenue Counsel and save it. Open the company, run research, enrich the contact and check the address.
+3. Record a fictional contact basis. Create and edit a draft. Approving a draft never launches a campaign.
+4. Use the approved draft in a new campaign, save it for review, check preflight and type `SIMULATE`. Record a reply and open the conversation.
+5. Choose **Create workspace** when you want to start clean. Save your ID and passphrase. Demo records are discarded when you exit.
+
+[Step-by-step instructions](docs/first-campaign.md) · [Visual workflow examples](public/templates/) · [Launch media and transcript](docs/launch/README.md)
+
+## What can connect
+
+| Stage | Included | Optional |
+| --- | --- | --- |
+| Discovery | Wikidata, permitted HTTPS URLs, saved companies, CSV | SearXNG, Brave Search with storage rights |
+| Research and signals | Evidence excerpts, refresh, watchlists for permitted sites and feeds | Scheduled research or draft creation |
+| Contact enrichment | Company websites, ordered fallback, provenance and cached results | Hunter, Anymail Finder |
+| Verification | Syntax, disposable-domain and DNS checks | Reacher-compatible API for additional mailbox evidence |
+| Writing | Local templates, version comparison and manual approval | Ollama on the worker host, OpenAI, Anthropic, Gemini, Groq |
+| Mail | TLS SMTP and read-only IMAP sync, preflight, follow-ups, opt-outs | Delegated OAuth for Google Workspace and Microsoft 365 |
+| Interoperability | CSV, private JSON, offline HTML and printable PDF reports, HTTP API | Python SDK, CLI and MCP stdio with read or preparation scopes |
+
+[Data adapters](docs/research/data-adapters.md) · [Model and mail setup](docs/research/provider-adapters.md) · [Transport test](docs/research/mail-check.md) · [Local inference test](docs/research/ollama-check.md)
+
+Provider plans, identity rules, storage permission and availability vary. The live-adapter evidence distinguishes local tests from hosted acceptance. There is no bundled commercial lead database. DNS alone cannot confirm that a mailbox exists. Unknown addresses require a separate choice. Invalid, risky, suppressed and unchecked addresses stay blocked.
+
+## How it runs
+
+```mermaid
+flowchart LR
+    Browser[Web and desktop] --> API[FastAPI]
+    Agent[CLI and MCP] --> SDK[Python SDK] --> API
+    API --> DB[(SQLite or PostgreSQL)]
+    Worker[Durable job worker] <--> DB
+    Worker --> Research[Permitted data sources]
+    Worker --> Drafts[Models or templates]
+    Worker --> Mail[SMTP and IMAP]
 ```
-src/app/globals.css       palette, typography and section styles
-src/app/page.tsx          section composition
-src/components/           one component per section, plus the product preview
-src/components/motion/    MotionConfig + Lenis provider and the reveal primitive
-src/lib/data.ts           copy, fixture records, workflow stages, ledger, FAQ
-src/lib/site.ts           brand constants, navigation and footer links
-public/images/            painted hero sky and the closing cloud band
-```
 
-Styling follows the approved canvas design: the palette is `#1475E8` blue,
-`#DCEBFF` light blue, `#F7F8FA` ground and `#17243A` ink, and the display face is
-Geist at a fixed scale. Section classes are named after the design
-(`.hero`, `.dash`, `.card-a` … `.card-f`, `.rail`, `.ledger`, `.wordmark`) so the
-code and the design stay easy to compare.
+The Next application is compiled once. The server, Docker images and desktop program all serve the same interface. Desktop embeds the worker. The Compose deployment gives the worker a separate process. A campaign is checked when you review it and again before handoff. If the relay may have accepted a message, Reachly records the uncertainty and avoids automatic replay.
 
-## Content notes
+This version supports one owner per workspace. Inbox assignment is a label. API keys cannot approve or send. The database contains personal data. Provider credentials are encrypted, while prospect fields and message bodies are readable to the database operator. Protect the storage, independent key backup and exports. See [Security](SECURITY.md), [architecture](docs/architecture/architecture.md) and the [security and accessibility review](docs/security-accessibility.md).
 
-- **The product screens are illustrative.** They are HTML mockups, not
-  screenshots of a running application. The fixture is consistent across the
-  page: campaign `O-1 · Founders`, 386 companies = 298 verified + 46 uncertain +
-  42 invalid, 118 contacted.
-- **No invented proof.** There are no customer logos, testimonials or
-  performance statistics anywhere on the page.
-- **Placeholder links.** Every GitHub and setup link points at
-  `https://github.com/reachly`. Update `githubHref`, `licenseHref`,
-  `issuesHref` and `setupHref` in `src/lib/site.ts` once the repository exists.
-- **Primary CTA.** "Get started" scrolls to the pricing section
-  (`primaryCtaHref = "#pricing"`). Point it at a hosted signup or install guide
-  when one is available.
+## Build with us
 
-## Accessibility
+Browse the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md). Start with a [small contribution](CONTRIBUTING.md#good-first-issues), a [template](public/templates/README.md) or an [adapter](docs/architecture/extensions.md). Include a reproducible test using fictional data. The [original website repository](https://github.com/maximally0/reachly-landing) anchors the project history. This platform branch is prepared locally.
 
-Semantic landmarks and headings throughout, a visible skip link, keyboard
-support for the workflow tabs (arrow keys) and the FAQ accordion, focus styles on
-every control, and the product preview exposed to assistive technology as a
-single labelled image.
+## License
+
+New Reachly platform code is available under the [MIT license](LICENSE). The supplied landing page, paintings and branding have a separate provenance review. Dependencies retain their own terms. Read the [release boundaries](docs/research/license-provenance.md) and [third-party notices](docs/research/THIRD_PARTY_NOTICES.txt) before redistribution.
