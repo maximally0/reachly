@@ -4,7 +4,7 @@ import {
   isValidElement,
   createContext,
   useContext,
-  useEffect,
+  useLayoutEffect,
   useId,
   useRef,
   type FormEvent,
@@ -223,6 +223,27 @@ export function Empty({
     </div>
   );
 }
+// Run close() before React removes the dialog so the browser can restore
+// the invoker. Explicitly focus the preferred control after showModal().
+export function useNativeDialog() {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current!;
+    const opener = document.activeElement;
+    el.showModal();
+    el.querySelector<HTMLElement>("[data-initial-focus]")?.focus();
+    return () => {
+      el.close();
+      if (
+        opener instanceof HTMLElement &&
+        opener.isConnected &&
+        opener !== document.body
+      )
+        opener.focus({ preventScroll: true });
+    };
+  }, []);
+  return ref;
+}
 export function Modal({
   title,
   children,
@@ -234,13 +255,8 @@ export function Modal({
   close: () => void;
   wide?: boolean;
 }) {
-  const dialog = useRef<HTMLDialogElement>(null);
+  const dialog = useNativeDialog();
   const ctx = useContext(Ctx);
-  useEffect(() => {
-    const el = dialog.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
   return (
     <dialog
       aria-label={title}

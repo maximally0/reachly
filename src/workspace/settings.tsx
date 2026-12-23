@@ -277,7 +277,13 @@ function Providers() {
                       onClick={() => ask(name)}
                     />
                   )}
-                  <Btn kind="small" onClick={() => set(name)}>
+                  <Btn
+                    kind="small"
+                    aria-label={
+                      (has(name) ? "Replace " : "Connect ") + labels[name]
+                    }
+                    onClick={() => set(name)}
+                  >
                     {has(name) ? "Replace" : "Connect"}
                   </Btn>
                 </div>

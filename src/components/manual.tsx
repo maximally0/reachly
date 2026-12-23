@@ -110,7 +110,7 @@ export function Gallery() {
         </div>
         <div className="gallery-grid">
           {shown.map((item) => {
-            const Icon = icons[templates.indexOf(item)],
+            const Icon = icons[templates.indexOf(item)] ?? BookOpen,
               f = item.definition;
             return (
               <article key={item.slug}>
@@ -118,7 +118,9 @@ export function Gallery() {
                   <span className="lib-glyph">
                     <Icon size={22} />
                   </span>
-                  <small>{f.nodes.length} steps</small>
+                  <small>
+                    {f.nodes.length} {f.nodes.length === 1 ? "step" : "steps"}
+                  </small>
                 </div>
                 <h2>{f.name}</h2>
                 <p>{item.description}</p>
@@ -126,10 +128,10 @@ export function Gallery() {
                   {f.nodes.slice(0, 4).map((n, i) => (
                     <span key={i}>
                       {n.op}
-                      <ChevronRight size={13} />
+                      {i < f.nodes.length - 1 && <ChevronRight size={13} />}
                     </span>
                   ))}
-                  <span>+{f.nodes.length - 4}</span>
+                  {f.nodes.length > 4 && <span>+{f.nodes.length - 4}</span>}
                 </div>
                 <div className="gallery-actions">
                   <a href={"/app/#workflows/template/" + item.slug}>

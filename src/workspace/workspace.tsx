@@ -48,6 +48,7 @@ import {
   request,
   titleCase,
   useApp,
+  useNativeDialog,
   type Act,
 } from "./core";
 import type { State, Job, Session } from "./types";
@@ -156,8 +157,6 @@ export function Workspace() {
       setLocation(path || "overview");
       const page = nav.find((n) => n.path === path.split("/")[0]);
       document.title = (page?.label || "Workspace") + " · Reachly";
-      document.getElementById("main")?.focus({ preventScroll: true });
-      window.scrollTo({ top: 0, behavior: "instant" });
     }
     navigate();
     window.addEventListener("hashchange", navigate);
@@ -309,7 +308,10 @@ export function Workspace() {
     return (
       <main id="main" className="app-loading">
         <BrandLockup />
-        <LoaderCircle className="spin" aria-label="Opening Reachly" />
+        <LoaderCircle className="spin" aria-hidden />
+        <span role="status" className="sr-only">
+          Opening Reachly
+        </span>
       </main>
     );
   if (!data)
@@ -630,6 +632,14 @@ function Shell() {
   const { data, route, id, sub, notice, busy, logout } = useApp();
   const [mode, set] = useState("");
   const entry = nav.find((n) => n.path === route) ?? nav[0];
+  const main = useRef<HTMLElement>(null);
+  useEffect(() => {
+    // Focus the newly mounted view, after closing the previous route's dialog.
+    if (!document.querySelector("dialog[open]")) {
+      main.current?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+  }, [route, id, sub]);
   useEffect(() => {
     const hotkey = (e: KeyboardEvent) => {
       if (document.querySelector("dialog[open]")) return;
@@ -700,6 +710,8 @@ function Shell() {
         </header>
         <main
           id="main"
+          ref={main}
+          aria-label={entry.label}
           tabIndex={-1}
           className={"surface view-" + entry.path}
           key={entry.path + "/" + id + (route === "workflows" ? sub : "")}
@@ -720,12 +732,7 @@ function Shell() {
   );
 }
 function MobileNav({ close }: { close: () => void }) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const el = ref.current!;
-    el.showModal();
-    return () => el.close();
-  }, []);
+  const ref = useNativeDialog();
   return (
     <dialog
       ref={ref}
@@ -759,14 +766,15 @@ function Find({ close }: { close: () => void }) {
   return (
     <Modal title="Search workspace" close={close}>
       <input
-        autoFocus
+        data-initial-focus
         type="search"
         aria-label="Search pages, contacts and campaigns"
         placeholder="Page, company, email or campaign"
         value={q}
         onChange={(e) => setQ(e.target.value)}
         onKeyDown={(e) => {
-          if (e.key === "Enter" && filtered[0]) {
+          if (e.key === "Enter" && filtered[0] && !e.nativeEvent.isComposing) {
+            e.preventDefault();
             go(filtered[0].href);
             close();
           }
