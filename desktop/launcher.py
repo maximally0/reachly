@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import contextlib
+import errno
 import json
 import os
 import socket
@@ -13,7 +14,6 @@ import time
 from pathlib import Path
 
 import uvicorn
-import webview
 
 from engine import __version__
 from engine.app import ASSETS, app
@@ -25,6 +25,36 @@ def data_directory() -> Path:
     if sys.platform == "darwin":
         return Path.home() / "Library" / "Application Support" / "Reachly"
     return Path(os.environ.get("XDG_DATA_HOME", Path.home() / ".local/share")) / "reachly"
+
+
+class AlreadyRunning(RuntimeError):
+    """The same desktop store is already in use by this OS user."""
+
+
+@contextlib.contextmanager
+def exclusive_store(root: Path):
+    # Lock the open file, never the existence of its name. The OS releases the lock
+    # when a process crashes. Keeping the inode prevents a close/unlink race.
+    root.mkdir(parents=True, exist_ok=True, mode=0o700)
+    marker = root / "desktop.lock"
+    if marker.is_symlink():
+        raise RuntimeError("Unexpected desktop lock path.")
+    with marker.open("a+b") as handle:
+        handle.seek(0)
+        try:
+            if sys.platform == "win32":
+                import msvcrt
+
+                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
+            else:
+                import fcntl
+
+                fcntl.flock(handle, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except OSError as exc:
+            if exc.errno not in (errno.EACCES, errno.EAGAIN, errno.EDEADLK):
+                raise
+            raise AlreadyRunning from exc
+        yield
 
 
 def check_window(window, result):
@@ -57,7 +87,28 @@ def check_window(window, result):
                 result["discovery_results"] = count
                 break
             time.sleep(0.4)
-        if not result.get("discovery_results"):
+        if result.get("discovery_results"):
+            execute(
+                """document.querySelector('input[aria-label="Select Park Avenue Counsel"]').click();void 0"""
+            )
+            while time.monotonic() < deadline:
+                if execute("Boolean(document.querySelector('.list-toolbar button:not(:disabled)'))"):
+                    execute("document.querySelector('.list-toolbar').requestSubmit();void 0")
+                    break
+                time.sleep(0.2)
+            while time.monotonic() < deadline:
+                trigger = "[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Run research')"
+                if execute("Boolean(" + trigger + ")"):
+                    execute(trigger + ".click();void 0")
+                    result["saved"] = True
+                    break
+                time.sleep(0.2)
+            while time.monotonic() < deadline:
+                if execute("Boolean(document.querySelector('.source-entry'))"):
+                    result["evidence"] = True
+                    break
+                time.sleep(0.3)
+        if not result.get("evidence"):
             result["diagnostic"] = execute("document.body.innerText.slice(0,1100)")
     except Exception as exc:
         result["error"] = type(exc).__name__
@@ -66,11 +117,23 @@ def check_window(window, result):
 
 
 def run(root: Path, smoke=False):
+    with exclusive_store(root):
+        if smoke:
+            try:
+                with exclusive_store(root):
+                    raise RuntimeError("A second desktop instance obtained the same store.")
+            except AlreadyRunning:
+                pass
+        return serve_window(root, smoke)
+
+
+def serve_window(root: Path, smoke: bool):
+    import webview
+
     # Use a distinct, per-user store even if the shell launched a remote server earlier.
     for key in list(os.environ):
         if key.startswith("REACHLY_"):
             del os.environ[key]
-    root.mkdir(parents=True, exist_ok=True, mode=0o700)
     if not (ASSETS / "app" / "index.html").is_file():
         raise RuntimeError("Missing the application interface.")
     listener = socket.socket()
@@ -104,7 +167,7 @@ def run(root: Path, smoke=False):
         time.sleep(0.05)
     if not server.started:
         raise RuntimeError("Local storage or server did not initialize.")
-    result = {"version": __version__, "api": True}
+    result = {"version": __version__, "api": True, "exclusive_store": True}
     webview.settings["ALLOW_DOWNLOADS"] = True
     webview.settings["ALLOW_FILE_URLS"] = False
     webview.settings["OPEN_EXTERNAL_LINKS_IN_BROWSER"] = True
@@ -145,7 +208,7 @@ def main():
         except Exception as exc:
             result = {"error": type(exc).__name__}
         report.write_text(json.dumps(result, indent=2), encoding="utf-8")
-        return int(not result.get("discovery_results"))
+        return int(not result.get("evidence") or "error" in result)
     try:
         run(data_directory())
     except Exception as exc:
@@ -153,10 +216,34 @@ def main():
             "Reachly could not open. Check your data folder and WebView runtime. "
             f"Keep your database and vault key together. Error type: {type(exc).__name__}."
         )
+        if isinstance(exc, AlreadyRunning):
+            message = (
+                "Reachly is already running. Return to its window or wait for it to finish closing."
+            )
         if sys.platform == "win32":
             import ctypes
 
-            ctypes.windll.user32.MessageBoxW(None, message, "Reachly", 0x10)
+            ctypes.windll.user32.MessageBoxW(
+                None, message, "Reachly", 0x40 if isinstance(exc, AlreadyRunning) else 0x10
+            )
+        elif sys.platform.startswith("linux"):
+            print(message, file=sys.stderr)
+            with contextlib.suppress(Exception):
+                import gi
+
+                gi.require_version("Gtk", "3.0")
+                from gi.repository import Gtk
+
+                dialog = Gtk.MessageDialog(
+                    message_type=Gtk.MessageType.INFO
+                    if isinstance(exc, AlreadyRunning)
+                    else Gtk.MessageType.ERROR,
+                    buttons=Gtk.ButtonsType.CLOSE,
+                    text="Reachly",
+                )
+                dialog.format_secondary_text(message)
+                dialog.run()
+                dialog.destroy()
         else:
             print(message, file=sys.stderr)
         return 1

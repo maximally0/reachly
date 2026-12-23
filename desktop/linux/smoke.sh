@@ -48,6 +48,9 @@ check_package() {
     fi
     grep -q '"loaded": true' desktop-smoke.json
     grep -q '"demo": true' desktop-smoke.json
+    grep -q '"exclusive_store": true' desktop-smoke.json
+    grep -q '"saved": true' desktop-smoke.json
+    grep -q '"evidence": true' desktop-smoke.json
     grep -Eq '"discovery_results": [1-9]' desktop-smoke.json
     test ! -e "$XDG_DATA_HOME/reachly/reachly.sqlite3"
 }

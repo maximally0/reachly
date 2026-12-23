@@ -1,6 +1,6 @@
 # Install Reachly on a computer
 
-The desktop app includes the web interface, a private local server, SQLite, the worker and the Python runtime. Use one copy at a time per OS account. Closing the window stops the worker. Keep it open for scheduled jobs or use [a self-hosted server](deploy.md) for continuous operation.
+The desktop app includes the web interface, a private local server, SQLite, the worker and the Python runtime. Reachly prevents a second desktop copy from starting another worker in the same folder. If you see an “already running” message, return to the open window or wait a few seconds for it to finish closing. Closing the window stops the worker. Keep it open for scheduled jobs or use [a self-hosted server](deploy.md) for continuous operation.
 
 ## Choose a build
 
@@ -38,7 +38,7 @@ uv sync --locked --all-extras
 .\.venv\Scripts\python.exe scripts/smoke_desktop.py release/Reachly-0.2.0-windows-amd64.zip release/Reachly-0.2.0-windows-amd64-portable.exe
 ```
 
-The smoke harness uses an isolated data directory. It opens the native renderer, enters the fictional workspace, runs discovery and checks the result. It never uses a personal mailbox. Both build variants share file names in the intermediate build directory, so run them in sequence.
+The smoke harness uses an isolated data directory. It verifies exclusive access to the store, opens the native renderer, enters a fictional workspace, searches for companies, saves one and displays the research sources. It never uses a personal mailbox. Both build variants share file names in the intermediate build directory, so run them in sequence.
 
 For Debian artifacts use `uv run --locked python desktop/linux/build.py` after the web build, with a running Linux Docker engine. See [the Linux guide](linux-desktop.md) for details.
 

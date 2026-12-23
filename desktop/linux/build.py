@@ -37,7 +37,10 @@ def validate(directory: Path, version: str) -> list[Path]:
         report = json.loads((directory / "checks" / f"{name}.json").read_text(encoding="utf-8"))
         require(
             report["version"] == version
-            and all(report.get(flag) is True for flag in ("api", "loaded", "demo"))
+            and all(
+                report.get(flag) is True
+                for flag in ("api", "exclusive_store", "loaded", "demo", "saved", "evidence")
+            )
             and report.get("discovery_results", 0) > 0,
             f"Invalid {name} smoke report.",
         )

@@ -14,7 +14,8 @@ Place the installer or archive and checksum file in the same directory. From tha
 sha256sum --check --ignore-missing Reachly-0.2.0-linux-SHA256SUMS.txt
 ```
 
-**Debian installer**  
+### Debian installer
+
 Open `Reachly-0.2.0-linux-amd64.deb` in your package installer and confirm that you want to install Reachly and its dependencies. If the desktop has no local package installer, use the following command from the directory that contains the download.
 
 ```sh
@@ -23,7 +24,8 @@ sudo apt install ./Reachly-0.2.0-linux-amd64.deb
 
 Open **Reachly** from the applications menu as your usual desktop user. The installed program is `/opt/reachly/Reachly`. It only runs while the window is open. The installer defines no system service, login startup task or privileged helper.
 
-**Portable archive**  
+### Portable archive
+
 Open `Reachly-0.2.0-linux-x86_64.tar.gz` with your archive manager. Extract the entire Reachly directory into a new private folder under your home directory. Leave `_internal` next to the executable. Use a location where your account may run programs.
 
 The portable archive uses the same Debian libraries as the installer. An administrator can install the required packages once with the following command.
@@ -39,6 +41,8 @@ Open the extracted **Reachly** executable. If your file manager does not launch 
 Start with **Explore the demo** for fictional companies and simulated messages. Create a separate workspace for real data. Save the workspace ID and passphrase in a password manager. There is no hosted recovery service.
 
 The application serves its interface on the local loopback device. It prefers `127.0.0.1:7789` and automatically selects an unused port if necessary. The worker stops when you close the window. Eligible queued work can resume at the next launch. Pause live campaigns before closing if you need them to stay paused.
+
+A second copy cannot start a worker on the same desktop store. The system frees the lock when Reachly exits, even after a crash. Leave the empty `desktop.lock` file in place.
 
 Both package formats use the same data directory. The default is `~/.local/share/reachly`. With `XDG_DATA_HOME` configured, it is `$XDG_DATA_HOME/reachly`. Use only one running copy at a time.
 
@@ -68,7 +72,7 @@ On Windows, replace the final command with `.venv\Scripts\python.exe desktop/lin
 
 The [Linux Dockerfile](../../desktop/linux/Dockerfile) pins the Python and Debian image digests, uses the checked-in `uv.lock` with the desktop extra and preserves the Debian PyGObject source package. Its [PyInstaller specification](../../desktop/linux/Reachly.spec) builds the shared [desktop launcher](../../desktop/launcher.py). System libraries stay with the distribution. The replaceable [PyGObject bridge](https://packages.debian.org/source/trixie/pygobject) is staged separately alongside its notices and corresponding source. The application directory includes `LICENSE`, `THIRD_PARTY_NOTICES.txt` and `licenses/`.
 
-The [smoke test](../../desktop/linux/smoke.sh) installs the Debian package, extracts the portable archive and compares the payloads. It checks native dependencies and starts each real executable as a non-root user in an isolated Debian 13 image without a Python installation. A private D-Bus session and Xvfb provide the graphical environment. The test uses software rendering and loopback with external networking disabled. It checks the loaded interface, opens the demo, submits sample discovery and requires visible results before closing. Test data uses temporary storage.
+The [smoke test](../../desktop/linux/smoke.sh) installs the Debian package, extracts the portable archive and compares the payloads. It checks native dependencies and starts each real executable as a non-root user in an isolated Debian 13 image without a Python installation. A private D-Bus session and Xvfb provide the graphical environment. The test uses software rendering and loopback with external networking disabled. It checks that a second copy cannot obtain the data lock, opens the demo, submits sample discovery, saves one company and waits for its research evidence before closing. Test data uses temporary storage.
 
 The 0.2.0 preview passed on x86-64 with Debian glibc 2.41, GTK 3.24.49, WebKitGTK 2.54.5 and librsvg 2.60.0. Both the installed and extracted executables showed 10 sample results. The release includes CPython 3.13.18, pywebview 6.2.1 and PyGObject 3.50.0. The package-specific `LINUX_RUNTIME.txt` also lists direct native library references. The system library versions recorded here describe the test environment. Continue applying Debian security updates.
 

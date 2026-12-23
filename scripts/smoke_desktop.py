@@ -47,7 +47,18 @@ def verify(src):
             result.returncode
             or data.get("version") != __version__
             or data.get("sample") != "Demo"
-            or not all(data.get(k) for k in ("api", "loaded", "demo", "discovery_results"))
+            or not all(
+                data.get(k)
+                for k in (
+                    "api",
+                    "exclusive_store",
+                    "loaded",
+                    "demo",
+                    "discovery_results",
+                    "saved",
+                    "evidence",
+                )
+            )
         ):
             raise SystemExit(str(data))
         print(src.name, data)
