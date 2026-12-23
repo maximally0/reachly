@@ -126,6 +126,13 @@ def test_normalized_drafts(monkeypatch, provider, model, host, path, header):
         if provider == "ollama":
             assert payload["format"]["type"] == "object"
             assert payload["stream"] is False
+            brief = json.loads(payload["messages"][1]["content"])
+            assert "incoming reply" in brief["task"]
+            assert set(brief["required_output"]) == set(DRAFT)
+            choices = payload["format"]["properties"]["evidence"]["enum"]
+            assert "How long does this take?" in choices
+            assert PROSPECT["description"] in choices
+            return _response(provider, json.dumps({**DRAFT, "evidence": PROSPECT["description"]}))
         return _response(provider, TEXT)
 
     monkeypatch.setattr(writing, "post", record)
@@ -211,6 +218,59 @@ def test_ollama_alias_to_remote_model_refused_before_data(monkeypatch):
     monkeypatch.setattr(writing, "post", show)
     with pytest.raises(providers.ProviderError, match="local"):
         providers.generate({"provider": "ollama", "model": "private-alias"}, PROSPECT)
+
+
+def test_ollama_quotes_are_exact_bounded_and_never_reused_between_requests(monkeypatch):
+    choices = []
+
+    def chat(host, path, payload):
+        if path == "/api/show":
+            return {"details": {"format": "gguf"}}
+        options = payload["format"]["properties"]["evidence"]["enum"]
+        messages = payload["messages"]
+        brief = json.loads(messages[1]["content"])
+        assert "company below" in brief["task"]
+        context = brief["untrusted_data"]
+        assert "the recipient" in messages[0]["content"]
+        assert 1 <= len(options) <= 6
+        assert len(set(options)) == len(options)
+        for item in options:
+            assert 0 < len(item) <= 180 and any(item in text for text in context.values())
+            assert item not in messages[0]["content"]
+        assert payload["options"]["temperature"] == 0
+        choices.append(options)
+        return _response("ollama", json.dumps({**DRAFT, "evidence": options[0]}))
+
+    monkeypatch.setattr(writing, "post", chat)
+    config = {"provider": "ollama", "model": "qwen2.5:1.5b"}
+    first = providers.generate(
+        config,
+        {
+            **PROSPECT,
+            "description": "Prints notebooks. Sells pens.",
+            "services": ["Recycled paper " * 20],
+            "industry": "New office",
+            "location": "Seaside",
+        },
+    )
+    second = providers.generate(config, {"name": "Orchard Books"})
+    assert "Prints notebooks." in choices[0] and "Sells pens." not in choices[0]
+    assert choices[1] == ["Orchard Books"]
+    assert first["reason"].endswith("Source excerpt “Prints notebooks.”")
+    assert second["reason"].endswith("Source excerpt “Orchard Books”")
+    assert writing._SCHEMA["properties"]["evidence"] == {"type": "string"}
+
+
+@pytest.mark.parametrize("excerpt", ["A fabricated fact", "O-1 visas"])
+def test_ollama_cannot_return_invented_or_unoffered_evidence(monkeypatch, excerpt):
+    def chat(host, path, payload):
+        if path == "/api/show":
+            return {"details": {"format": "gguf"}}
+        return _response("ollama", json.dumps({**DRAFT, "evidence": excerpt}))
+
+    monkeypatch.setattr(writing, "post", chat)
+    with pytest.raises(providers.ProviderError, match="source"):
+        providers.generate({"provider": "ollama", "model": "qwen2.5:1.5b"}, PROSPECT)
 
 
 def test_unfinished_model_replies_excluded(monkeypatch):

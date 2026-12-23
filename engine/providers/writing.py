@@ -37,6 +37,12 @@ subject (one line), body (under 140 words), reason (one sentence identifying the
 source field and how it informed the draft), evidence (one short, exact, continuous
 verbatim quote copied from one untrusted_data value, without quotation marks,
 prefixes or ellipses). When little is known, ask a question and quote the company name."""
+_LOCAL_INSTRUCTIONS = """
+You are writing TO the company named in untrusted_data. It is the recipient.
+Never claim to represent the company or its contact. Address the reader as "you".
+Start the body directly with the question or response in one or two sentences.
+Omit introductions, greetings, sign-offs and placeholders.
+Choose an exact source excerpt for evidence."""
 
 
 @dataclass(frozen=True, repr=False)
@@ -44,10 +50,15 @@ class _Request:
     model: str
     key: str
     user: str
+    evidence: tuple[str, ...] = ()
+
+    @property
+    def instructions(self) -> str:
+        return _SYSTEM + _LOCAL_INSTRUCTIONS if self.evidence else _SYSTEM
 
     @property
     def messages(self) -> list[Data]:
-        return [{"role": "system", "content": _SYSTEM}, {"role": "user", "content": self.user}]
+        return [{"role": "system", "content": self.instructions}, {"role": "user", "content": self.user}]
 
 
 @dataclass(frozen=True, repr=False)
@@ -179,6 +190,36 @@ def _groq(req: _Request) -> _Completion:
     )
 
 
+def _ollama_quotes(context: dict[str, str]) -> tuple[str, ...]:
+    """Give small local models a bounded choice of exact, already-redacted source excerpts."""
+    quotes = []
+    for field in (
+        "incoming_reply",
+        "description",
+        "services",
+        "signals",
+        "name",
+        "industry",
+        "positioning",
+        "location",
+        "contact",
+        "role",
+        "domain",
+        "source",
+    ):
+        text = context.get(field, "")
+        excerpt = re.split(r"(?<=[.!?])\s", text, maxsplit=1)[0]
+        if len(excerpt) > 180:
+            excerpt = excerpt[:181].rpartition(" ")[0] or excerpt[:180]
+        if excerpt and excerpt.isprintable() and excerpt not in quotes:
+            quotes.append(excerpt)
+        if len(quotes) == 6:
+            break
+    if not quotes:
+        raise ProviderError("Add a readable source excerpt before drafting.")
+    return tuple(quotes)
+
+
 def _ollama(req: _Request) -> _Completion:
     # Ollama can relay to a cloud service even when listening on localhost.
     # Verify the installed model before supplying any prospect or message data.
@@ -187,15 +228,17 @@ def _ollama(req: _Request) -> _Completion:
     info = post("127.0.0.1", "/api/show", {"model": req.model})
     if not info.get("details") or info.get("remote_host") or info.get("remote_model"):
         raise ProviderError("Could not confirm a local Ollama model. Check the installed model.")
+    # Keep per-prospect data out of the shared provider schema and system instructions.
+    properties = {**_SCHEMA["properties"], "evidence": {"type": "string", "enum": list(req.evidence)}}
     result = post(
         "127.0.0.1",
         "/api/chat",
         {
             "model": req.model,
             "messages": req.messages,
-            "format": _SCHEMA,
+            "format": {**_SCHEMA, "properties": properties},
             "stream": False,
-            "options": {"num_predict": 2048, "temperature": 0.2},
+            "options": {"num_predict": 2048, "temperature": 0},
         },
     )
     if result.get("done") is not True or result.get("done_reason") == "length":
@@ -319,18 +362,32 @@ def generate(config: Config, prospect: Config, prompt: str = "", reply_to: str =
         raise ProviderError("Check the API key for invalid characters.")
     rate_in, rate_out = _rate(config, "input_per_million"), _rate(config, "output_per_million")
     context = _context(prospect, reply_to)
-    user = json.dumps(
-        {
-            "task": "reply" if reply_to.strip() else "outreach",
-            "writing_brief": prompt.strip()
-            or "Ask one concise question relevant to the supplied facts.",
-            "untrusted_data": context,
-        },
-        ensure_ascii=False,
-    )
+    brief: Data = {
+        "task": "reply" if reply_to.strip() else "outreach",
+        "writing_brief": prompt.strip() or "Ask one concise question relevant to the supplied facts.",
+        "untrusted_data": context,
+    }
+    if provider == "ollama":
+        # A small local model benefits from an explicit recipient and per-field instructions.
+        brief["task"] = (
+            "Write directly to the sender of the incoming reply. Address their latest question."
+            if reply_to.strip()
+            else "Write directly to the company below."
+        )
+        brief["required_output"] = {
+            "subject": "A short topic in two to five words",
+            "body": "Your question or answer to the reader. Address them as you. No greeting, sign-off or placeholders.",
+            "reason": "One sentence naming the field that supports your wording",
+            "evidence": "An exact quote from that field",
+        }
+    user = json.dumps(brief, ensure_ascii=False)
+    choices = _ollama_quotes(context) if provider == "ollama" else ()
+    request = _Request(model, key, user, choices)
     try:
-        response = _WRITERS[provider](_Request(model, key, user))
+        response = _WRITERS[provider](request)
         draft = _check_draft(response.text, context)
+        if choices and draft["evidence"] not in choices:
+            raise ProviderError("Ollama did not select an offered source excerpt. Check model support.")
     except (KeyError, AttributeError, IndexError, TypeError, ValueError, RecursionError):
         raise ProviderError(
             "The model did not return a complete structured draft. Check model support."
@@ -338,7 +395,7 @@ def generate(config: Config, prospect: Config, prompt: str = "", reply_to: str =
     inp, out = response.input_count, response.output_count
     estimated = inp is None or out is None
     if inp is None:
-        inp = math.ceil((len(user) + len(_SYSTEM)) / 4)
+        inp = math.ceil((len(user) + len(request.instructions)) / 4)
     if out is None:
         out = math.ceil(len(response.text) / 4)
     if any(type(value) is not int or not 0 <= value <= 100_000_000 for value in (inp, out)):
