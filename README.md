@@ -12,7 +12,7 @@
 
 Reachly brings discovery, company research, address checks, drafts, sending and replies into one application. Run it on a laptop or a server. Start with the built-in directory and a local writing template. Connect an AI model or another data provider when you have a reason to.
 
-**0.2.0 · Local preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Test evidence](TEST_REPORT.md) and [remaining release checks](RELEASE_CHECKLIST.md) travel with the source.
+**0.2.0 · Local preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Build and verify packages](docs/architecture/release.md) · [Test evidence](TEST_REPORT.md) · [Remaining release checks](RELEASE_CHECKLIST.md)
 
 ## See one company through the whole workflow
 

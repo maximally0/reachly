@@ -1,0 +1,6 @@
+# Local trial. Do not automatically reopen this preview when Docker restarts.
+services:
+  api:
+    restart: "no"
+  worker:
+    restart: "no"

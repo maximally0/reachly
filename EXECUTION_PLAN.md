@@ -13,3 +13,7 @@ The starting point is maximally0/reachly-landing at 823ac77, preserved on main. 
 9. Record an actual demo, finish contribution and launch materials, checksum and verify local artifacts.
 
 See PROGRESS.md for completed work, TEST_REPORT.md for evidence and RELEASE_CHECKLIST.md for gates.
+
+## State
+
+Steps 1 through 9 are complete for the local Windows and Debian preview. The [release checklist](RELEASE_CHECKLIST.md) separates completed local checks from the public distribution work that needs credentials, signing infrastructure or human review.

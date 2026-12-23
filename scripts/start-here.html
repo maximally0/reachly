@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Reachly · Start here</title>
+  <style>
+  *{box-sizing:border-box}
+  body{margin:0;background:#f7f8fa;color:#17243a;font:15px/1.56 system-ui,-apple-system,"Segoe UI",sans-serif;letter-spacing:-.015em}
+  .wrap{width:min(1152px,93%);margin:0 auto;padding-bottom:48px}
+  a{color:#075fbe;text-decoration-thickness:1px;text-underline-offset:3px}
+  a:hover{color:#003a85}
+  a:focus-visible{outline:3px solid #095bbb;outline-offset:5px;border-radius:5px}
+  header,nav,.wordmark,aside,.buttons,.item{display:flex;align-items:center;gap:18px}
+  header,aside,.item{justify-content:space-between}
+  header{padding:22px 3px}
+  .wordmark{gap:9px;font-weight:730;font-size:21px;letter-spacing:-.055em}
+  .wordmark svg{background:#0965cd;color:white;padding:6px;border-radius:10px}
+  nav{font-weight:550;font-size:14px;flex-wrap:wrap}
+  nav a,.buttons a{text-decoration:none}
+  nav a{padding:7px 0;color:#294363}
+  .hero{display:grid;grid-template-columns:44% 56%;overflow:hidden;align-items:center;border-radius:26px;isolation:isolate;position:relative;background:#075ab8 url("@@SKY@@") center 53% /cover;box-shadow:0 8px 20px #0e294608}
+  .hero:before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(2,57,127,.87),rgba(3,64,143,.46) 54%,transparent);z-index:-1}
+  .intro{padding:58px 15px 60px clamp(28px,4vw,58px);color:#fff}
+  .hero img{width:110%;margin:38px 0 -54px 11px;display:block;border-radius:16px;box-shadow:0 12px 40px #08285440;border:1px solid #e4efff}
+  .tag{font-weight:620;letter-spacing:.065em;text-transform:uppercase;font-size:12px}
+  h1,h2,h3,p{margin:0}
+  h1{font-size:clamp(46px,4.9vw,69px);line-height:1.02;letter-spacing:-.066em;font-weight:625;margin:16px 0 20px}
+  .intro p{max-width:360px;font-size:16px}
+  .buttons{flex-wrap:wrap;margin-top:28px;gap:12px 23px}
+  .buttons a{font-size:14px;font-weight:630;color:#fff;display:inline-flex;align-items:center;min-height:46px}
+  .buttons .primary{background:#fff;color:#163962;border-radius:30px;padding:0 21px}
+  .buttons a:hover{text-decoration:underline}
+  .buttons a:focus-visible{outline-color:white}
+  aside{align-items:flex-start;margin:27px 0 35px;gap:26px;padding:0 3px}
+  aside p{color:#4d607a;font-size:14px}
+  aside span{font-weight:620;color:#17243a}
+  aside a{white-space:nowrap}
+  .section{display:grid;grid-template-columns:37% 63%;margin:24px 0;line-height:1.6;background:#fff;border-radius:20px;border:1px solid #e1e8f2}
+  .section>div{padding:32px clamp(20px,3vw,40px)}
+  .section p{color:#56657c;font-size:14px;margin-top:10px}
+  .eyebrow{color:#075fbe}
+  h2{font-size:27px;letter-spacing:-.047em;font-weight:635;line-height:1.15;margin-top:9px}
+  .item{border-bottom:1px solid #e1e8ef;padding:17px 0;gap:16px}
+  .item:first-child{padding-top:0}
+  .item:last-child{border-bottom:0;padding-bottom:0}
+  .item h3{font-size:16px;font-weight:625}
+  .item p{margin-top:2px}
+  .item a{font-weight:560;white-space:nowrap;min-height:38px;display:inline-flex;align-items:center}
+  footer{font-size:13px;line-height:1.7;color:#51647e;padding:7px 1px}
+  @media(max-width:890px){
+    .hero{grid-template-columns:1fr}
+    .intro{padding:40px 32px 6px}
+    .intro p{max-width:500px}
+    .hero img{width:91%;margin:21px auto -12%}
+    .section{grid-template-columns:1fr}
+    .section>div:first-child{padding-bottom:0}
+    aside{flex-wrap:wrap;gap:14px;margin-bottom:26px}
+  }
+  @media(max-width:560px){
+    .wrap{width:94%}
+    header{gap:15px;padding:15px 2px}
+    .wordmark{font-size:18px}
+    nav{gap:12px;font-size:13px}
+    .hero{border-radius:18px}
+    .intro{padding:30px 23px 4px}
+    .intro p{font-size:15px}
+    h1{font-size:clamp(36px,10vw,48px)}
+    .buttons{gap:4px 20px;margin-top:20px}
+    .buttons a{min-height:44px}
+    .hero img{margin-bottom:-3%}
+    .item{flex-wrap:wrap;gap:3px}
+    .section>div{padding:22px 20px}
+  }
+  </style>
+</head>
+<body><div class="wrap">
+  <header>
+    <div class="wordmark"><svg width="32" height="32" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M3 9 21 3l-6 18-4-8-8-4ZM11 13 21 3"/></svg>Reachly</div>
+    <nav aria-label="Local server"><a href="http://127.0.0.1:7788/docs/">Guides</a><a href="http://127.0.0.1:7788/gallery/">Templates</a></nav>
+  </header>
+  <main>
+    <section class="hero">
+      <div class="intro">
+        <div class="tag">Version @@VERSION@@ · Local preview</div>
+        <h1>Your outbound<br>engine.</h1>
+        <p>Choose <strong>Explore the demo</strong> to find a company, review a draft and simulate a campaign. The sample workspace needs no sign-up or API keys.</p>
+        <div class="buttons"><a class="primary" href="http://127.0.0.1:7788/app/">Open local app &nbsp; →</a><a href="Reachly-@@VERSION@@-tour.mp4">Watch the tour &nbsp; ↗</a></div>
+      </div>
+      <img src="@@SCREEN@@" alt="Meridian sample workspace, showing a fictional prospect pipeline and replies.">
+    </section>
+    <aside><p><span>Using the web app?</span> The local app, guides and templates use the server on port 7788. If it’s off, open a desktop build below or start the server from source.</p><a href="http://127.0.0.1:7788/">Visit the homepage ↗</a></aside>
+    <section class="section">
+      <div><div class="tag eyebrow">On your computer</div><h2>Choose a desktop build</h2><p>The interface and engine are included. No Python, Node.js or Docker setup is needed. The desktop app stores its own workspaces. Keep the window open for scheduled work.</p></div>
+      <div>
+        <div class="item"><div><h3>Windows · Portable</h3><p>Open the EXE in this folder on an x64 PC with WebView2.</p></div><a href="Reachly-@@VERSION@@-windows-amd64-portable.exe" download>Portable EXE ↓</a></div>
+        <div class="item"><div><h3>Windows · Folder</h3><p>Extract the whole ZIP and open Reachly.exe.</p></div><a href="Reachly-@@VERSION@@-windows-amd64.zip" download>Windows ZIP ↓</a></div>
+        <div class="item"><div><h3>Debian 13 · Installer</h3><p>Use the system package installer on an x86-64 desktop.</p></div><a href="Reachly-@@VERSION@@-linux-amd64.deb" download>Debian DEB ↓</a></div>
+        <div class="item"><div><h3>Debian 13 · Portable</h3><p>Extract the folder. Requires GTK 3 and WebKitGTK 4.1.</p></div><a href="Reachly-@@VERSION@@-linux-x86_64.tar.gz" download>Linux archive ↓</a></div>
+      </div>
+    </section>
+    <section class="section">
+      <div><div class="tag eyebrow">Inside the release</div><h2>Inspect and build</h2><p>The source includes setup steps, the test record and deployment guides. On a Mac, use the browser installation. A native macOS build is pending.</p></div>
+      <div>
+        <div class="item"><div><h3>Platform source</h3><p>Extract the ZIP and follow README.md to get started.</p></div><a href="Reachly-@@VERSION@@-source.zip" download>Source ZIP ↓</a></div>
+        <div class="item"><div><h3>Launch kit</h3><p>Sample screenshots, captioned recording and draft copy.</p></div><a href="Reachly-@@VERSION@@-launch-kit.zip" download>Media ZIP ↓</a></div>
+        <div class="item"><div><h3>File checksums</h3><p>Compare SHA-256 values against a trusted copy.</p></div><a href="SHA256SUMS.txt">View checksums ↗</a></div>
+      </div>
+    </section>
+  </main>
+  <footer>Preview binaries are unsigned. Use only files from a source you trust. The fictional demo cannot send real email. A private workspace can use connected services and incur charges. Review the release checklist before any distribution.</footer>
+</div></body>
+</html>
