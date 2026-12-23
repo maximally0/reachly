@@ -22,7 +22,7 @@ test("landing → demo → discovery → research → enrichment → approval �
   await p.getByRole("checkbox", { name: "Select Park Avenue Counsel" }).check();
   await p.getByRole("button", { name: "Save 1 to list" }).click();
   await expect(
-    p.getByRole("heading", { name: "Park Avenue Counsel" }),
+    p.getByRole("heading", { name: "Park Avenue Counsel", level: 1 }),
   ).toBeVisible();
   await p.getByRole("button", { name: "Run research" }).click();
   await expect(
@@ -311,4 +311,37 @@ test("reopening a saved discovery restores its original search and results", asy
   await expect(p.locator(".results p.quiet").first()).toHaveText(
     "US design studios with 30 employees",
   );
+});
+test("a manually saved company opens its profile and cancel returns to the directory", async ({
+  page: p,
+}) => {
+  await demo(p);
+  const companies = p
+    .getByRole("link", { name: "Prospects", exact: true })
+    .first();
+  await companies.click();
+  const add = p.getByRole("link", { name: "Add prospect", exact: true });
+  await add.click();
+  await p
+    .getByRole("dialog")
+    .getByRole("button", { name: "Cancel", exact: true })
+    .click();
+  await expect(p).toHaveURL(/#prospects$/);
+  await add.click();
+  const form = p.getByRole("dialog");
+  await form.getByLabel("Company", { exact: true }).fill("Example Studio");
+  await form
+    .getByLabel("Domain", { exact: true })
+    .fill("studio-manual.example.org");
+  await form.getByRole("button", { name: "Save prospect" }).click();
+  await expect(p).toHaveURL(/#prospects\/[a-f0-9]{24}$/);
+  await expect(
+    p.getByRole("heading", { level: 1, name: "Example Studio" }),
+  ).toBeInViewport();
+  await expect(p.getByRole("dialog")).toHaveCount(0);
+  await expect(p.getByRole("button", { name: "Run research" })).toBeVisible();
+  await p.reload();
+  await expect(
+    p.getByRole("heading", { level: 1, name: "Example Studio" }),
+  ).toBeVisible();
 });

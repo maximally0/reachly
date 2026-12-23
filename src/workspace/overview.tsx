@@ -1,4 +1,5 @@
 "use client";
+import { companies } from "@/lib/i18n";
 import { ReportButton, totals } from "./reports";
 import { useState } from "react";
 import {
@@ -239,7 +240,7 @@ export function Overview() {
             <span>
               {demo
                 ? "Sample companies · delivery simulated"
-                : data.lead.length + " companies in this workspace"}
+                : companies(data.lead.length) + " in this workspace"}
             </span>
             <NextLink href="#enrichment">Check contacts</NextLink>
           </div>

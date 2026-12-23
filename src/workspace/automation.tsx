@@ -1,5 +1,5 @@
 "use client";
-import { signalDate } from "@/lib/i18n";
+import { signalDate, companies, count } from "@/lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity,
@@ -1027,14 +1027,15 @@ export function Flows() {
         <Modal title="Dry run" close={() => show("")}>
           <p>
             No providers called. Your definition is saved. This run covers up to{" "}
-            {estimate.count} companies.
+            {companies(estimate.count)}.
           </p>
           <div className="r-note">
             {estimate.operations.map((s) => titleCase(s)).join(" → ")}
           </div>
           <p>
-            Up to {estimate.drafts} drafts · {estimate.enrichment_calls}{" "}
-            enrichment lookups · {money(estimate.estimated_usd)} model estimate.
+            Up to {count("draft", estimate.drafts)} ·{" "}
+            {count("lookup", estimate.enrichment_calls)} ·{" "}
+            {money(estimate.estimated_usd)} model estimate.
           </p>
           <small>
             Based on 1,000 input and 250 output tokens per draft. Connected

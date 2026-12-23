@@ -20,7 +20,14 @@ const ctx = await browser.newContext({
 const page = await ctx.newPage();
 page.setDefaultTimeout(12000);
 page.on("response", (r) => {
-  if (r.status() >= 400) errors.push(r.status() + " " + r.url().split("?")[0]);
+  if (r.status() >= 400)
+    errors.push(
+      r.status() +
+        " " +
+        r.url().split("?")[0] +
+        " during " +
+        page.url().replace(origin, ""),
+    );
 });
 page.on("pageerror", (e) => errors.push(e.message));
 page.on("console", (m) => {
@@ -147,13 +154,10 @@ try {
         axe,
       );
     }
-    await page.evaluate(() =>
-      fetch("/api/logout", {
-        method: "POST",
-        headers: { "x-reachly": "1", "content-type": "application/json" },
-        body: "{}",
-      }),
-    );
+    const menu = page.getByRole("button", { name: "Open navigation" });
+    if (await menu.isVisible()) await menu.click();
+    await page.getByRole("button", { name: "Exit demo" }).click();
+    await page.getByRole("button", { name: "Explore the demo" }).waitFor();
   }
   console.log(
     "Screens",
@@ -162,6 +166,17 @@ try {
     errors.length,
     errors.slice(0, 2),
   );
+  if (
+    errors.length ||
+    report.some(
+      (r) =>
+        !r.h1 ||
+        r.scrollWidth > r.width + 2 ||
+        r.clipped.length ||
+        r.violations.length,
+    )
+  )
+    process.exitCode = 1;
 } finally {
   await browser.close();
 }

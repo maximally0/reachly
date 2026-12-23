@@ -54,6 +54,10 @@ def state(s, export=False):
     }
     data["jobs"] = s.jobs()
     if owner:
+        if not export:
+            # Queue deadlines and snapshot polling must use the worker's clock,
+            # even when a laptop is ahead of or behind the server.
+            data["server_time"] = now()
         data["audit"] = s.all("audit", None if export else 80)
         data["upcoming"] = []
         # Export the dispatch schedule without exposing private queue payloads or signatures.

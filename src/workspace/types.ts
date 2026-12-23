@@ -174,6 +174,7 @@ export type Estimate = {
   drafts: number;
 };
 export type State = {
+  server_time: number;
   workspace: {
     id: string;
     demo: boolean;

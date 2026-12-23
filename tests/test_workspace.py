@@ -573,3 +573,14 @@ def test_ambiguous_csv_rolls_back(client, text):
     response = client.post("/api/import", json={"csv": text})
     assert response.status_code == 400
     assert not state(client)["lead"]
+
+
+def test_owner_snapshot_uses_server_clock_independent_of_the_client(client, monkeypatch):
+    import importlib
+
+    api = importlib.import_module("engine.app")
+    seed(client)
+    monkeypatch.setattr(api, "now", lambda: 1_991_234_567)
+    assert state(client)["server_time"] == 1_991_234_567
+    exported = client.get("/api/export").json()
+    assert "server_time" not in exported

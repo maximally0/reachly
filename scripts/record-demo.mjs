@@ -181,7 +181,9 @@ async function capture() {
   await wait(560);
   await click(target);
   await click(button("Save 1 to list"));
-  await by("heading", "Park Avenue Counsel").waitFor();
+  await page
+    .getByRole("heading", { name: "Park Avenue Counsel", level: 1 })
+    .waitFor();
   mark();
   await click(button("Run research"));
   await page.locator(".source-entry").getByText("About the practice").waitFor();

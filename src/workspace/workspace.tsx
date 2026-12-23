@@ -138,7 +138,8 @@ async function waitForJob(id: string) {
         throw Error(job.error || "Open Activity for details.");
       return job;
     }
-    if (job.due > Date.now() / 1000 + 10)
+    // A retry deadline is relative to the worker update, independent of the device clock.
+    if (job.status === "queued" && job.due > job.updated + 10)
       throw Error("This task is scheduled. Follow it in Activity.");
   }
   throw Error("Still working. Open Activity to check the result.");
@@ -147,7 +148,6 @@ async function waitForJob(id: string) {
 export function Workspace() {
   const [data, setData] = useState<State | null>(null);
   const [session, setSession] = useState<Session | null>(null);
-  const [fetched, setFetched] = useState(0);
   const [busy, setBusy] = useState(false),
     [location, setLocation] = useState("overview");
   const [welcome, setWelcome] = useState("welcome");
@@ -168,7 +168,6 @@ export function Workspace() {
     const next = await request<State>("state");
     if (seq.current === tag) {
       setData(next);
-      setFetched(Date.now() / 1000);
     }
   }, []);
   useEffect(() => {
@@ -245,8 +244,9 @@ export function Workspace() {
   }, [notice]);
   const active = data?.jobs.some(
     (j) =>
-      ["queued", "running", "sending"].includes(j.status) &&
-      j.due <= fetched + 5,
+      j.status === "running" ||
+      j.status === "sending" ||
+      (j.status === "queued" && j.due <= data.server_time + 5),
   );
   const wid = data?.workspace.id;
   useEffect(() => {

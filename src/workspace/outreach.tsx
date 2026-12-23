@@ -1,5 +1,5 @@
 "use client";
-import { zones } from "@/lib/i18n";
+import { zones, count } from "@/lib/i18n";
 import { ReportButton } from "./reports";
 import { useEffect, useState, type FormEvent } from "react";
 import {
@@ -958,8 +958,9 @@ function CampaignPage({ campaign: c }: { campaign: Campaign }) {
                   {demo
                     ? "No real mail will be sent."
                     : "You are authorizing real messages. Confirm permission for each recipient, the sender identity and all follow-ups."}{" "}
-                  From {sender?.email} · {c.draft_ids.length} recipients · up to{" "}
-                  {c.draft_ids.length * (1 + c.steps.length)} messages.
+                  From {sender?.email} ·{" "}
+                  {count("recipient", c.draft_ids.length)} · up to{" "}
+                  {count("message", c.draft_ids.length * (1 + c.steps.length))}.
                 </p>
                 <Preview campaign={c} review={review} />
               </>
@@ -1007,7 +1008,7 @@ function Preview({ campaign, review }: { campaign: Campaign; review: Review }) {
       })}
       {campaign.steps.map((s, i) => (
         <article key={i}>
-          <strong>Follow-up after {s.delay_days} days</strong>
+          <strong>Follow-up after {count("day", s.delay_days)}</strong>
           <p dir="auto">{s.body}</p>
         </article>
       ))}
@@ -1079,7 +1080,12 @@ export function InboxView() {
       lead: names(data.lead, t.lead_id)!,
       messages: data.message
         .filter((m) => m.thread_id === t.id)
-        .sort((a, b) => a.date - b.date),
+        .sort(
+          (a, b) =>
+            a.date - b.date ||
+            a.created - b.created ||
+            Number(a.direction === "in") - Number(b.direction === "in"),
+        ),
     }))
     .filter(
       (t) =>
@@ -1507,7 +1513,10 @@ function CampaignActivity() {
           </span>
           <span>
             <i />
-            {daily.reduce((n, v) => n + v.replies, 0)} replies
+            {count(
+              "reply",
+              daily.reduce((n, v) => n + v.replies, 0),
+            )}
           </span>
         </div>
         <div

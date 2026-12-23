@@ -62,7 +62,19 @@ export const english = {
     unpriced: "Unpriced",
     noDate: "Date unavailable",
   },
-  counts: { company: { one: "{count} company", other: "{count} companies" } },
+  counts: {
+    company: { one: "{count} company", other: "{count} companies" },
+    recipient: { one: "{count} recipient", other: "{count} recipients" },
+    message: { one: "{count} message", other: "{count} messages" },
+    reply: { one: "{count} reply", other: "{count} replies" },
+    day: { one: "{count} day", other: "{count} days" },
+    draft: { one: "{count} draft", other: "{count} drafts" },
+    lookup: {
+      one: "{count} enrichment lookup",
+      other: "{count} enrichment lookups",
+    },
+    list: { one: "{count} list", other: "{count} lists" },
+  },
 };
 export type InterfaceMessages = typeof english;
 export const messages: InterfaceMessages = english;
@@ -70,10 +82,11 @@ export const messages: InterfaceMessages = english;
 // Keep the selected language explicit. Format numbers and time in the user's
 // regional preferences, even when translated copy is unavailable.
 export const uiLanguage = "en";
-export function companies(n: number) {
+export const companies = (n: number) => count("company", n);
+export function count(unit: keyof InterfaceMessages["counts"], n: number) {
   const form =
     new Intl.PluralRules(uiLanguage).select(n) === "one" ? "one" : "other";
-  return messages.counts.company[form].replace("{count}", n.toLocaleString());
+  return messages.counts[unit][form].replace("{count}", n.toLocaleString());
 }
 export function signalDate(value: string) {
   if (!value) return messages.state.noDate;

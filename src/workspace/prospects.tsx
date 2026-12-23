@@ -1,5 +1,5 @@
 "use client";
-import { signalDate, companies } from "@/lib/i18n";
+import { signalDate, companies, count } from "@/lib/i18n";
 import { ReportButton } from "./reports";
 import { useState, type FormEvent } from "react";
 import {
@@ -500,8 +500,8 @@ function Edit({
             ? "Prospect added."
             : "This company was already in your workspace.",
         );
+        // Navigating unmounts the add dialog. Its cancel action returns to the directory.
         go("prospects/" + res.lead.id);
-        close();
       }
     }
   };
@@ -680,10 +680,9 @@ function Directory({
         subtitle={
           enrichment
             ? "Find business contacts, review their sources and check addresses."
-            : data.lead.length +
-              " companies · " +
-              tags(data.lead).length +
-              (tags(data.lead).length === 1 ? " list" : " lists")
+            : companies(data.lead.length) +
+              " · " +
+              count("list", tags(data.lead).length)
         }
       >
         {enrichment ? (
