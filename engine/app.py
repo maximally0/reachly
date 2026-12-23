@@ -117,7 +117,7 @@ def build():
         redoc_url=None,
         openapi_url="/api/openapi.json",
     )
-    api.middleware("http")(auth.boundary)
+    api.add_middleware(auth.Boundary)
 
     @api.exception_handler(Problem)
     async def problem(request, exc):

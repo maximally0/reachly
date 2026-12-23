@@ -13,6 +13,8 @@ from argon2.exceptions import VerifyMismatchError
 from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
+from starlette.datastructures import MutableHeaders
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from .assets import STATIC_CSP
 from .preferences import POLICY as PREFERENCES_CSP
@@ -63,7 +65,7 @@ def throttle(bucket, maximum, period=60):
     require(row["hits"] <= maximum, "Too many requests. Wait a moment and try again.", 429)
 
 
-async def boundary(request: Request, call_next):
+def check_request(request: Request) -> JSONResponse | None:
     path = request.url.path
     origin = public_origin()
     api = path.startswith(("/api/", "/unsubscribe/"))
@@ -89,8 +91,11 @@ async def boundary(request: Request, call_next):
             )
             if not length.isdecimal() or len(length) > 10 or int(length) > MAX_BODY:
                 return JSONResponse({"detail": "Use a request under 3 MB with a known length."}, 413)
-    response = await call_next(request)
-    response.headers.update(
+    return None
+
+
+def protect_response(path: str, headers: MutableHeaders) -> None:
+    headers.update(
         {
             "X-Content-Type-Options": "nosniff",
             "X-Frame-Options": "DENY",
@@ -99,16 +104,41 @@ async def boundary(request: Request, call_next):
             "Content-Security-Policy": STATIC_CSP,
         }
     )
-    if api:
-        response.headers["Cache-Control"] = "no-store"
-        response.headers["Content-Security-Policy"] = (
+    if path.startswith(("/api/", "/unsubscribe/")):
+        headers["Cache-Control"] = "no-store"
+        headers["Content-Security-Policy"] = (
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
     if path.startswith("/unsubscribe/"):
-        response.headers["Content-Security-Policy"] = PREFERENCES_CSP
+        headers["Content-Security-Policy"] = PREFERENCES_CSP
     if remote():
-        response.headers["Strict-Transport-Security"] = "max-age=31536000"
-    return response
+        headers["Strict-Transport-Security"] = "max-age=31536000"
+
+
+class Boundary:
+    """Apply policy to the response headers without taking over the response stream.
+
+    A FileResponse can finish before sending headers when a browser navigates away.
+    Forward the ASGI event stream directly so disconnects, cookies and real exceptions
+    keep their original semantics.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+        if scope["type"] != "http":
+            return await self.app(scope, receive, send)
+
+        async def secured(message: Message):
+            if message["type"] == "http.response.start":
+                protect_response(scope["path"], MutableHeaders(scope=message))
+            await send(message)
+
+        rejected = check_request(Request(scope))
+        if rejected is not None:
+            return await rejected(scope, receive, secured)
+        await self.app(scope, receive, secured)
 
 
 class Input(BaseModel):

@@ -184,7 +184,7 @@ async function capture() {
   await by("heading", "Park Avenue Counsel").waitFor();
   mark();
   await click(button("Run research"));
-  await page.getByText("About the practice").waitFor();
+  await page.locator(".source-entry").getByText("About the practice").waitFor();
   await wait(1400);
   mark();
   await click(button("Enrich"));

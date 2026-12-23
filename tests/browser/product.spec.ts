@@ -25,7 +25,9 @@ test("landing → demo → discovery → research → enrichment → approval �
     p.getByRole("heading", { name: "Park Avenue Counsel" }),
   ).toBeVisible();
   await p.getByRole("button", { name: "Run research" }).click();
-  await expect(p.getByText("About the practice")).toBeVisible();
+  await expect(
+    p.locator(".source-entry").getByText("About the practice"),
+  ).toBeVisible();
   await p.getByRole("button", { name: "Enrich", exact: true }).click();
   await expect(
     p.getByText("sam@parkave.example", { exact: true }).first(),
