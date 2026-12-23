@@ -14,6 +14,7 @@ from fastapi import APIRouter, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
+from .assets import STATIC_CSP
 from .store import Problem, Space, digest, dump, now, public_origin, remote, require, transaction, uid
 
 router = APIRouter(prefix="/api")
@@ -94,7 +95,7 @@ async def boundary(request: Request, call_next):
             "X-Frame-Options": "DENY",
             "Referrer-Policy": "no-referrer",
             "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
-            "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; font-src 'self' data:",
+            "Content-Security-Policy": STATIC_CSP,
         }
     )
     if api:
@@ -152,6 +153,11 @@ def authorized(request, permission="owner", write=True):
     throttle("session-" + token, 240)
     with transaction(write) as con:
         auth = authenticate(con, request, permission)
+        expected = request.headers.get("x-reachly-workspace")
+        if expected:
+            require(
+                expected == auth["wid"], "Workspace changed in another tab. Reload to continue.", 409
+            )
         space = Space(con, auth["wid"])
         space.actor = auth["scope"]
         yield space
@@ -304,6 +310,41 @@ def logout(request: Request, response: Response):
             s.db.execute("DELETE FROM access_keys WHERE digest=?", (digest(token_for(request)[0]),))
     response.delete_cookie(cookie(), secure=remote(), httponly=True, samesite="lax")
     return {"ok": True}
+
+
+class ChangePassword(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+    current: str = Field(max_length=256)
+    new: str = Field(min_length=12, max_length=256)
+    revoke_keys: bool = False
+
+
+@router.post("/passphrase")
+def change_password(body: ChangePassword, request: Request, response: Response):
+    throttle("passphrase-" + client(request), 6)
+    with authorized(request, "owner", False) as s:
+        require(not s.demo, "Create a private workspace to set a passphrase.", 403)
+        wid = s.id
+        old = s.db.one("SELECT password FROM workspaces WHERE id=?", (wid,))["password"]
+    require(valid_password(body.current, old), "Check your current passphrase.", 403)
+    require(body.new.strip() and body.current != body.new, "Choose a new, different passphrase.")
+    updated = hasher.hash(body.new)
+    with authorized(request) as s:
+        require(
+            s.id == wid and s.db.one("SELECT id FROM workspaces WHERE id=? AND password=?", (wid, old)),
+            "Sign in again.",
+            401,
+        )
+        s.db.execute("UPDATE workspaces SET password=? WHERE id=?", (updated, wid))
+        s.db.execute("DELETE FROM oauth WHERE wid=?", (wid,))
+        s.db.execute(
+            "DELETE FROM access_keys WHERE wid=? AND (scope='owner' OR ?=1)",
+            (wid, int(body.revoke_keys)),
+        )
+        s.audit(
+            "Passphrase changed", "Revoked all sessions" + (" and API keys" if body.revoke_keys else "")
+        )
+        return session(s.db, wid, response)
 
 
 class Delete(BaseModel):

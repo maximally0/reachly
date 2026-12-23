@@ -120,6 +120,8 @@ def set_contact(s, row, **patch):
         patch["email"] = canonical(patch["email"])
     if patch.get("email", row["email"]).lower() != row["email"].lower():
         patch.update(verification="unchecked", verified_at=0, verified_email="")
+        if patch.get("basis", row["basis"]) == row["basis"]:
+            patch["basis"] = ""
         unapprove(s, row["id"])
     return s.save("lead", {**row, **patch})
 
@@ -341,6 +343,22 @@ def batch(action: str, body: Batch, request: Request):
         return {"jobs": jobs}
 
 
+# Catch common forgotten merge fields while still allowing ordinary brackets in prose.
+UNRESOLVED_COPY = re.compile(
+    r"\{\{\s*[^{}\r\n]{1,80}\s*\}\}|\{\s*(?:first|last|name|company|offer|service|sender)\s*\}"
+    r"|\[(?:(?:your|sender|recipient|company|prospect|first|last)[ _-]+(?:full[ _-]+)?"
+    r"(?:name|company|email|title|signature|phone|link)|insert [^\]\r\n]{1,60}|signature|placeholder)\]",
+    re.IGNORECASE,
+)
+
+
+def check_copy(*parts: str) -> None:
+    require(
+        not any(UNRESOLVED_COPY.search(text) for text in parts),
+        "Replace any remaining template fields, such as [Your Name], before approval.",
+    )
+
+
 def signature(row):
     return digest(
         dump([row["lead_id"], row["to"], row["subject"], row["body"], row.get("thread_id", "")])
@@ -382,6 +400,8 @@ def edit_draft(identifier: str, body: Draft, request: Request):
             not body.approve or (lead["email"] and not s.find("suppression", lead["email"])),
             "Choose a contact who has not opted out.",
         )
+        if body.approve:
+            check_copy(body.subject, body.body)
         if body.subject != row["subject"] or body.body != row["body"]:
             s.save(
                 "revision",

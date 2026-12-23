@@ -243,6 +243,27 @@ def remove_account(identifier: str, request: Request):
         return {"ok": True}
 
 
+class InboxReview(Input):
+    confirm: str = Field(max_length=254)
+    review_id: str = Field(min_length=1, max_length=80)
+
+
+@router.post("/accounts/{identifier}/acknowledge")
+def acknowledge_inbox(identifier: str, body: InboxReview, request: Request):
+    with authorized(request) as s:
+        row = s.get("account", identifier)
+        require(
+            not s.demo and row.get("review_inbox") and row.get("review_id") == body.review_id,
+            "Review the latest mailbox warning first.",
+            409,
+        )
+        require(body.confirm.lower() == row["email"], "Type the mailbox address to confirm review.")
+        require(row["last_sync"] >= now() - 600, "Finish syncing the mailbox before confirming review.")
+        s.save("account", {**row, "review_inbox": False, "review_id": ""})
+        s.audit("Owner reviewed unreadable mailbox items", identifier)
+        return {"ok": True}
+
+
 @router.post("/accounts/{identifier}/{action}")
 def check_account(identifier: str, action: str, request: Request):
     require(action in ("test", "sync"), "Unknown action.", 404)

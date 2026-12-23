@@ -12,7 +12,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import Field, field_validator
 
 from .auth import Input, authorized, client, throttle
-from .crm import canonical, signature
+from .crm import canonical, check_copy, signature
 from .settings import safe_timezone
 from .store import Space, digest, dump, now, public_origin, remote, require, transaction
 
@@ -155,6 +155,19 @@ def create_campaign(body: Campaign, request: Request):
         return {"campaign": saved, "review": check}
 
 
+@router.put("/api/campaigns/{identifier}")
+def update_campaign(identifier: str, body: Campaign, request: Request):
+    with authorized(request) as s:
+        old = s.get("campaign", identifier)
+        require(old["status"] == "draft", "Only an unlaunched draft campaign can be changed.", 409)
+        s.get("account", body.account_id)
+        current = {**old, **body.model_dump(), "start": start_at(body.schedule, body.timezone)}
+        check = review(s, current)
+        saved = s.save("campaign", current)
+        s.audit("Edited campaign before launch", body.name)
+        return {"campaign": saved, "review": check}
+
+
 @router.get("/api/campaigns/{identifier}/review")
 def preflight(identifier: str, request: Request):
     with authorized(request, "owner", False) as s:
@@ -203,12 +216,17 @@ def control(
             if action == "stop":
                 require(body.confirm == "STOP", "Confirm stopping the sequence.")
                 c["confirmed"] = False
+                s.db.execute(
+                    "UPDATE jobs SET status='skipped',error='Campaign stopped',updated=? WHERE wid=? AND dedup LIKE ? AND action='send' AND status='queued'",
+                    (now(), s.id, identifier + ":%"),
+                )
         else:
             require(
                 c["status"] == ("draft" if action == "launch" else "paused"),
                 "Refresh the campaign status.",
                 409,
             )
+            check_copy(*(step["body"] for step in c["steps"]), footer(s))
             check = review(s, c)
             require(check["ready"], "Resolve the preflight checks first.")
             require(body.signature == check["signature"], "Review the current campaign details.", 409)
@@ -325,6 +343,7 @@ def reply(identifier: str, body: Reply, request: Request):
         require(
             body.confirm == ("SIMULATE" if s.demo else "REPLY"), "Confirm this response before sending."
         )
+        check_copy(body.subject, body.body)
         s.audit("Approved manual reply", lead["name"])
         key = digest(dump([identifier, body.message_id, body.subject, body.body]))
         return {

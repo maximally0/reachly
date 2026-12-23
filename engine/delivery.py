@@ -362,6 +362,7 @@ def connect(job, p):
         }
         if result.get("skipped"):
             patch["review_inbox"] = True
+            patch["review_id"] = uid()
     with workspace(job["wid"]) as s:
         current = s.get("account", acc["id"])
         require(acc["version"] == current["version"], "Mailbox changed during this check.")

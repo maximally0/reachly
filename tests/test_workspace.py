@@ -4,6 +4,7 @@ import os
 import secrets
 import sqlite3
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import closing
 
 import pytest
 from fastapi.testclient import TestClient
@@ -288,7 +289,7 @@ def test_isolation_csv_and_recovery(client, tmp_path):
     initialize()
     if not os.getenv("REACHLY_TEST_PG"):
         backup(tmp_path / "safe.db")
-        with sqlite3.connect(tmp_path / "safe.db") as con:
+        with closing(sqlite3.connect(tmp_path / "safe.db")) as con:
             assert con.execute("SELECT count(*) FROM workspaces").fetchone()[0] == 2
         with pytest.raises(Problem):
             backup(tmp_path / "safe.db")
@@ -335,3 +336,190 @@ def test_zone_conversion():
     with pytest.raises(Problem):
         start_at("2026-03-08T02:30", "America/New_York")
     assert start_at("2026-06-04T12:00", "Asia/Kolkata") == start_at("2026-06-04T06:30", "UTC")
+
+
+def test_flow_pauses_through_delivery_and_finishes_once(client):
+    seed(client)
+    initial = state(client)
+    lead = next(r for r in initial["lead"] if r["name"] == "Amara Law Group")
+    flow = call(
+        client,
+        "flows",
+        {
+            "name": "Human handoff",
+            "nodes": [
+                {"op": "draft"},
+                {"op": "review"},
+                {"op": "send"},
+                {"op": "analyze"},
+                {"op": "tag", "text": "Sent from flow"},
+            ],
+        },
+    )
+    run = call(client, "flows/" + flow["id"] + "/run", {"ids": [lead["id"]]})
+    drain()
+
+    def logs():
+        return [entry for entry in state(client)["log"] if entry["run_id"] == run["run_id"]]
+
+    wait = next(entry for entry in logs() if entry["status"] == "waiting")
+    assert wait["position"] == 1
+    draft = next(d for d in state(client)["draft"] if d["id"] == wait["draft_id"])
+    patch = {k: draft[k] for k in ("subject", "body", "revision")}
+    call(client, "drafts/" + draft["id"], dict(**patch, approve=True), "put")
+    drain()
+    assert [entry["position"] for entry in logs() if entry["status"] == "waiting"] == [2]
+    assert len(state(client)["message"]) == len(initial["message"])
+    candidate = call(
+        client,
+        "campaigns",
+        {
+            "name": "Hand off",
+            "account_id": initial["account"][0]["id"],
+            "draft_ids": [draft["id"]],
+            "timezone": "UTC",
+        },
+    )
+    drain()
+    assert not any(entry["position"] == 3 for entry in logs())
+    launch(client, candidate)
+    drain()
+    drain()
+    assert len([m for m in state(client)["message"] if m.get("draft_id") == draft["id"]]) == 1
+    assert not any(entry["status"] == "waiting" for entry in logs())
+    assert sum(entry["detail"] == "Delivery recorded" for entry in logs()) == 1
+    assert sum(entry["detail"] == "Complete" for entry in logs()) == 1
+    assert "Sent from flow" in next(r["tags"] for r in state(client)["lead"] if r["id"] == lead["id"])
+
+
+def test_recipient_change_does_not_inherit_basis_or_approval(client):
+    seed(client)
+    item = pending(client)
+    recipient = item["review"]["items"][0]
+    lead = next(r for r in state(client)["lead"] if r["email"] == recipient["email"])
+    assert lead["basis"]
+    row = call(
+        client,
+        "leads/" + lead["id"],
+        {
+            "name": lead["name"],
+            "domain": lead["domain"],
+            "email": "new@changed.example",
+            "basis": lead["basis"],
+        },
+        "patch",
+    )
+    assert row["basis"] == "" and row["verification"] == "unchecked" and not row["verified_at"]
+    assert not any(d["approved"] for d in state(client)["draft"] if d["lead_id"] == row["id"])
+
+
+def test_owner_passphrase_rotation_and_conflicting_tab(client):
+    from engine.auth import cookie
+
+    res = call(client, "register", {**LOGIN, "name": "Vault"})
+    old = client.cookies.get(cookie())
+    key = call(client, "keys", {"label": "test", "scope": "read"})["token"]
+    request = {"current": LOGIN["password"], "new": "a different private phrase", "revoke_keys": True}
+    assert client.post("/api/passphrase", json={**request, "current": "wrong"}).status_code == 403
+    assert (
+        client.post(
+            "/api/leads",
+            headers={"X-Reachly-Workspace": "another"},
+            json={"name": "Example", "domain": "other.example"},
+        ).status_code
+        == 409
+    )
+    assert not state(client)["lead"]
+    assert call(client, "passphrase", request)["id"] == res["id"]
+    assert client.cookies.get(cookie()) != old
+    assert state(client)["keys"] == []
+    assert client.get("/api/state", headers={"Authorization": "Bearer " + key}).status_code == 401
+    assert client.get("/api/state", headers={"Cookie": cookie() + "=" + old}).status_code == 401
+    call(client, "logout")
+    assert client.post("/api/login", json=LOGIN).status_code == 401
+    assert call(client, "login", {**LOGIN, "password": request["new"]})["id"] == res["id"]
+
+
+def test_manual_review_requires_current_sync_and_warning(client):
+    from engine.store import now
+
+    wid = call(client, "register", {**LOGIN, "name": "Inbox"})["id"]
+    with workspace(wid) as s:
+        box = s.save(
+            "account",
+            {"email": "owner@box.example", "review_id": "current", "review_inbox": True, "last_sync": 0},
+        )
+    route = "accounts/" + box["id"] + "/acknowledge"
+    decision = {"confirm": box["email"], "review_id": "current"}
+    assert client.post("/api/" + route, json=decision).status_code == 400
+    with workspace(wid) as s:
+        s.save("account", {**box, "last_sync": now()})
+    assert client.post("/api/" + route, json={**decision, "review_id": "old"}).status_code == 409
+    assert (
+        client.post("/api/" + route, json={**decision, "confirm": "wrong@example.org"}).status_code
+        == 400
+    )
+    call(client, route, decision)
+    assert not state(client)["account"][0]["review_inbox"]
+    assert client.post("/api/" + route, json=decision).status_code == 409
+
+
+def test_static_script_policy_only_trusts_exported_pages(tmp_path):
+    import base64
+    import hashlib
+
+    from engine.assets import policy
+
+    (tmp_path / "index.html").write_text("<script>boot()</script><script src='/shell.js'></script>")
+    (tmp_path / "other.html").write_text("<script>example()</script>")
+    header = policy(tmp_path)
+    scripts = header.split("script-src ", 1)[1].split(";")[0]
+    expected = base64.b64encode(hashlib.sha256(b"boot()").digest()).decode()
+    assert scripts == "'self' 'sha256-" + expected + "'"
+    assert "script-src-attr 'none'" in header
+
+
+def test_schedule_preview_edit_and_stop_are_consistent(client):
+    seed(client)
+    item = pending(client)
+    c = item["campaign"]
+    body = {
+        k: c[k]
+        for k in ("name", "account_id", "draft_ids", "timezone", "steps", "limit", "allow_unknown")
+    }
+    body.update(name="Updated", schedule="2099-01-10T10:00")
+    route = "campaigns/" + c["id"]
+    updated = call(client, route, body, "put")
+    assert updated["campaign"]["name"] == "Updated"
+    assert item["review"]["signature"] != updated["review"]["signature"]
+    assert (
+        client.post(
+            "/api/" + route + "/launch",
+            json={"confirm": "SIMULATE", "signature": item["review"]["signature"]},
+        ).status_code
+        == 409
+    )
+    launch(client, updated)
+    assert client.put("/api/" + route, json=body).status_code == 409
+    queue = state(client)["upcoming"]
+    assert len(queue) == 1 and queue[0]["due"] == updated["campaign"]["start"]
+    assert set(queue[0]) == {"id", "due", "status", "lead_id", "campaign_id", "step"}
+    call(client, route + "/stop", {"confirm": "STOP"})
+    assert state(client)["upcoming"] == []
+    assert any(job["status"] == "skipped" for job in state(client)["jobs"])
+
+
+def test_saving_placeholder_is_allowed_but_approval_requires_real_text(client):
+    seed(client)
+    item = next(d for d in state(client)["draft"] if not d["approved"])
+    route = "drafts/" + item["id"]
+    payload = {"revision": item["revision"], "subject": "A question", "body": "Regards, [Your Name]"}
+    saved = call(client, route, payload, "put")
+    assert not saved["approved"]
+    payload.update(revision=saved["revision"], approve=True)
+    for body in ["Regards, [Your Name]", "Hi {{firstName}}", "Hi {company}", "[insert your signature]"]:
+        res = client.put("/api/" + route, json={**payload, "body": body})
+        assert res.status_code == 400 and "template fields" in res.text
+    assert call(client, route, {**payload, "body": "Could I share a checklist? [O-1]"}, "put")[
+        "approved"
+    ]

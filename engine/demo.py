@@ -360,7 +360,8 @@ def seed(s):
         )
         if i:
             d = s.save(
-                "draft", {**d, "signature": signature(d), "approved": True, "reviewed_at": now() - 86400}
+                "draft",
+                {**d, "signature": signature(d), "approved": True, "reviewed_at": now() - 345600},
             )
             active.append(d)
     camp = s.save(
@@ -372,8 +373,8 @@ def seed(s):
             "draft_ids": [d["id"] for d in active],
             "steps": [],
             "timezone": "America/New_York",
-            "start": now() - 172800,
-            "started": now() - 172800,
+            "start": now() - 345600,
+            "started": now() - 345600,
             "limit": 10,
             "allow_unknown": False,
             "confirmed": True,
@@ -389,6 +390,7 @@ def seed(s):
             "email": lead["email"],
             "subject": d["subject"],
             "thread_id": d["id"],
+            "draft_id": d["id"],
         }
         s.save(
             "message",

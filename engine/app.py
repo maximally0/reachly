@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
+import json
 import os
-import sys
 import threading
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +13,7 @@ from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 from . import __version__, auth, campaigns, crm, flows, providers, settings, worker
+from .assets import ROOT as ASSETS
 from .store import Problem, initialize, now, public_job, require, transaction
 
 PUBLIC_TABLES = (
@@ -34,7 +34,6 @@ PUBLIC_TABLES = (
     "suppression",
 )
 LIMITS = {"log": 250, "run": 50, "search": 8, "audit": 80}
-ASSETS = Path(getattr(sys, "_MEIPASS", Path(__file__).resolve().parents[1])) / "out"
 
 
 def state(s, export=False):
@@ -55,6 +54,17 @@ def state(s, export=False):
     data["jobs"] = s.jobs()
     if owner:
         data["audit"] = s.all("audit", None if export else 80)
+        data["upcoming"] = []
+        # Export the dispatch schedule without exposing private queue payloads or signatures.
+        deliveries = s.db.rows(
+            "SELECT id,due,status,payload FROM jobs WHERE wid=? AND action='send' AND status IN ('queued','running','sending') ORDER BY due,id",
+            (s.id,),
+        )
+        for row in deliveries:
+            payload = json.loads(row.pop("payload"))
+            data["upcoming"].append(
+                {**row, **{k: payload.get(k) for k in ("lead_id", "campaign_id", "step")}}
+            )
         data["providers"] = []
         for name in settings.AVAILABLE:
             config = s.config(name)
