@@ -4,11 +4,12 @@ Start in the sample workspace. Pick a task you tried and describe the moment you
 
 ## Get the platform checkout
 
-This preview is on `build/reachly-platform` in a local clone. The original [landing repository](https://github.com/maximally0/reachly-landing) contains the starting website. Use the extracted platform source ZIP or clone an existing local checkout. For example, from the folder that contains a local `reachly` checkout, run
+Fork [Reachly](https://github.com/maximally0/reachly/fork) to your GitHub account. Replace `YOUR-USERNAME` with your account name and branch from `main`.
 
 ```sh
-git clone --no-hardlinks --branch build/reachly-platform ./reachly reachly-dev
-cd reachly-dev
+git clone https://github.com/YOUR-USERNAME/reachly.git
+cd reachly
+git remote add upstream https://github.com/maximally0/reachly.git
 git switch -c fix/my-change
 ```
 
@@ -79,7 +80,7 @@ For changes to dependencies, update only the affected lockfile, verify licenses,
 
 ## Good first issues
 
-These are suggested tasks. The [label definitions](.github/labels.json) are ready for import by an authorized maintainer.
+These are suggested tasks. Use the [issue tracker](https://github.com/maximally0/reachly/issues) and [label guide](.github/labels.json) to find related work.
 
 - **Workflow gallery** · Add a manual template for a specialist industry. Include a false branch and explain the conditions. [Template guide](public/templates/README.md)
 - **Evidence coverage** · Add a fixture for a publicly licensed, non-English company page. Verify that unknown fields stay empty and the page language survives extraction.

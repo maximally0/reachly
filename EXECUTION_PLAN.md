@@ -1,6 +1,6 @@
 # Reachly 0.2.0 delivery plan
 
-The starting point is maximally0/reachly-landing at 823ac77, preserved on main. Work stays on build/reachly-platform. This run targets an inspectable local release candidate. No posting, external deployment, paid use or contact with prospects.
+The platform build started from the original website at `823ac77`. All 23 implementation commits were merged into `main`. [Reachly](https://github.com/maximally0/reachly) is now available as a source preview.
 
 1. Audit original code, run the existing site and capture mobile and wide baselines.
 2. Inspect upstream implementations, record provenance and select the smallest justified runtime.

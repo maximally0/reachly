@@ -1,6 +1,6 @@
 # Reachly launch kit
 
-**Private review materials for 0.2.0.** This folder contains draft copy and a recording made in a separate fictional workspace. It contains no live prospect, mailbox or customer information. The graphics use the supplied sky artwork. Confirm the necessary rights and publication approval before posting anything. Add a destination only when an approved public build exists.
+**Reachly 0.2.0 · [Public source preview](https://github.com/maximally0/reachly)**. The recording uses a fictional workspace. The announcement drafts are examples. Confirm artwork rights before redistributing these assets.
 
 ![Reachly’s sky artwork above a sample workspace](readme.jpg)
 

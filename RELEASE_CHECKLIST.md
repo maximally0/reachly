@@ -4,7 +4,7 @@
 
 ## Local candidate
 
-- [x] Keep upstream `main` at `823ac77`. Put the platform and its history on `build/reachly-platform`. Preserve both inherited paintings. Avoid publishing or uploading changes.
+- [x] Preserve the original website at `823ac77` and both paintings. Merge the platform into `main` and publish the source at [maximally0/reachly](https://github.com/maximally0/reachly).
 - [x] Review source and licensing, record reuse decisions and verify the third-party notice inventory for the build environment.
 - [x] Build the static site, app, guides and gallery. Check TypeScript, lint, formatting, source references and version agreement.
 - [x] Exercise private registration, session isolation, imports, migration failures, backups, scopes, reviews, scheduled jobs, suppression and uncertainty after a mail interruption.
@@ -31,4 +31,5 @@ A contributor can rebuild a different commit using the same scripts. Repeat thes
 - [ ] Complete controlled acceptance on owned mailboxes and approved provider accounts. Verify OAuth consent and renewal, contact permissions, bounce and reply processing, quotas, suppression and recipient-facing opt-outs in the intended environment. Document the sender's obligations with an appropriate reviewer.
 - [ ] Carry out a human accessibility review with assistive technology and physical devices. Commission independent security review and load, incident-response and recovery tests on the intended host.
 - [ ] Sign Windows binaries, test on clean hardware, qualify Linux desktop environments and build and notarize macOS on an authorized Mac before listing it as supported.
-- [ ] Confirm repository destination, assigned contacts, public links and release communication. Create official labels and publish only with separate permission. No publication was performed.
+- [x] Update the public repository description, topics, labels and contributor links.
+- [ ] Approve the signed packages, release notes and external launch announcements before distribution.

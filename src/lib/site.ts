@@ -2,10 +2,10 @@ export type NavLink = { label: string; href: string };
 
 /** Ship working same-origin destinations with the app and desktop export. */
 export const setupHref = "/docs/#quick-start";
-export const githubHref = "https://github.com/maximally0/reachly-landing";
+export const githubHref = "https://github.com/maximally0/reachly";
 export const licenseHref = "/docs/#license";
 export const issuesHref =
-  "https://github.com/maximally0/reachly-landing/issues";
+  "https://github.com/maximally0/reachly/issues";
 
 export const primaryCtaHref = "/app/";
 

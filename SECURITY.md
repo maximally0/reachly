@@ -1,6 +1,6 @@
 # Security policy
 
-The current 0.2.0 local preview is under active verification. There is no supported production release or guaranteed response window yet.
+The current 0.2.0 public source preview is under active verification. There is no supported production release or guaranteed response window yet.
 
 ## Report privately
 

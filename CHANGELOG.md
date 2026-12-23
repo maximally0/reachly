@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.2.0 · Local preview
+## 0.2.0 · Public preview
 
-This branch extends the original Reachly website at `823ac77`. It has not been published.
+The full platform is available on [main](https://github.com/maximally0/reachly). The original site is preserved at [823ac77](https://github.com/maximally0/reachly/tree/823ac77da32004d13aae5843769e964159c3f05b).
 
 ### Added
 

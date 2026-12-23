@@ -26,7 +26,7 @@ import dns.resolver
 import idna
 
 BOT = "ReachlyBot"
-CONTACT = os.getenv("REACHLY_SOURCE_CONTACT", "https://github.com/maximally0/reachly-landing")
+CONTACT = os.getenv("REACHLY_SOURCE_CONTACT", "https://github.com/maximally0/reachly")
 USER_AGENT = f"{BOT}/0.2 (+{CONTACT})"
 MAX_BODY = 1_048_576
 _MAX_URL = 4096

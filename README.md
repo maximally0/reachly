@@ -4,15 +4,29 @@
 
 # Reachly
 
-**Find a company, check the evidence and start a conversation from a workspace you control.**
+**Open-source, self-hosted AI outbound. From a company search to the first reply.**
 
-[Watch the 67-second tour](docs/launch/reachly-tour.mp4) · [First campaign](docs/first-campaign.md) · [Install](#install) · [API and agents](docs/architecture/interfaces.md) · [Contribute](CONTRIBUTING.md)
+[Watch the 67-second tour](https://raw.githubusercontent.com/maximally0/reachly/main/docs/launch/reachly-tour.mp4) · [First campaign](docs/first-campaign.md) · [Quick start](#quick-start) · [API and agents](docs/architecture/interfaces.md) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
 Reachly brings discovery, company research, address checks, drafts, sending and replies into one application. Run it on a laptop or a server. Start with the built-in directory and a local writing template. Connect an AI model or another data provider when you have a reason to.
 
-**0.2.0 · Local preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Build and verify packages](docs/architecture/release.md) · [Test evidence](TEST_REPORT.md) · [Remaining release checks](RELEASE_CHECKLIST.md)
+**0.2.0 · Public preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Build and verify packages](docs/architecture/release.md) · [Test evidence](TEST_REPORT.md) · [Remaining release checks](RELEASE_CHECKLIST.md)
+
+## Quick start
+
+With Git and Docker Compose v2 installed, run
+
+```sh
+git clone https://github.com/maximally0/reachly.git
+cd reachly
+docker compose up --build --wait
+```
+
+Open **[Reachly](http://127.0.0.1:7788/app/)** and choose **Explore the demo**. Try a search, review a draft and record a reply. The demo uses fictional companies and keeps every message inside the app.
+
+[Run without Docker](#from-source) · [Try a workflow template](public/templates/) · [Report a bug](https://github.com/maximally0/reachly/issues/new/choose)
 
 ## See one company through the whole workflow
 
@@ -31,29 +45,25 @@ Choose one path. Each installation has its own database. The desktop program and
 
 | Path | Start here |
 | --- | --- |
-| **Windows 11 x64** | In the local release folder, open `Reachly-0.2.0-windows-amd64-portable.exe`. Or extract the entire Windows ZIP and open `Reachly.exe`. Keep the neighboring files together. Requires WebView2. |
-| **Debian 13 x86-64** | Open the `.deb` in a package installer and select Reachly from Applications, or extract the [portable archive](docs/architecture/linux-desktop.md). GTK and WebKitGTK are system libraries. |
+| **Windows 11 x64** | [Build the desktop app](docs/architecture/release.md#produce-the-desktop-artifacts), then open `Reachly-0.2.0-windows-amd64-portable.exe`. Or extract the entire Windows ZIP and open `Reachly.exe`. Keep the neighboring files together. Requires WebView2. |
+| **Debian 13 x86-64** | [Build the packages](docs/architecture/linux-desktop.md), then open the `.deb` in a package installer and select Reachly from Applications, or extract the [portable archive](docs/architecture/linux-desktop.md). GTK and WebKitGTK are system libraries. |
 | **macOS or other Linux** | Use the browser with Docker or a source install. See the [native build guide](docs/architecture/desktop.md) for the unverified macOS recipe. |
 | **Server** | Use [Compose, PostgreSQL and HTTPS](docs/architecture/deploy.md) for a continuously running worker, with a separate setup code, encryption key and backups. |
 | **Developers** | Use the source checkout below. [Development guide](CONTRIBUTING.md) includes hot reload, tests, adapters and native builds. |
 
-The desktop artifacts are unsigned local previews. Obtain them only from a trusted source. Check the included SHA-256 manifest and publisher before use. No public binary download is implied by this checkout.
+Desktop packages are unsigned and currently built from source. Use Docker or the source launcher for the quickest setup.
 
-### With Docker
+### Manage the Docker installation
 
-In the platform checkout or extracted source archive, with Docker running and Compose v2 installed, run
-
-```sh
-docker compose up --build --wait
-```
-
-Open **[Reachly on this computer](http://127.0.0.1:7788/app/)** and choose **Explore the demo**. The default deployment binds to loopback and keeps data in a named volume. `docker compose down` stops both processes and retains the volume. Never add `-v` unless you intend to erase that storage.
+The [quick start](#quick-start) binds to this computer and stores records in a named volume. Use `docker compose stop` and `docker compose start` to pause and resume both services. Removing the volume deletes the workspace.
 
 ### From source
 
-Use Node.js 22 with npm and [uv](https://docs.astral.sh/uv/). The project selects Python 3.13. From the root of the extracted platform source, run
+Use Node.js 22 with npm and [uv](https://docs.astral.sh/uv/). The project selects Python 3.13. From a new terminal outside the project folder, run
 
 ```sh
+git clone https://github.com/maximally0/reachly.git
+cd reachly
 uv run --locked python scripts/start.py
 ```
 
@@ -104,7 +114,7 @@ This version supports one owner per workspace. Inbox assignment is a label. API 
 
 ## Build with us
 
-Browse the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md). Start with a [small contribution](CONTRIBUTING.md#good-first-issues), a [template](public/templates/README.md) or an [adapter](docs/architecture/extensions.md). Include a reproducible test using fictional data. The [original website repository](https://github.com/maximally0/reachly-landing) anchors the project history. This platform branch is prepared locally.
+Browse the [roadmap](ROADMAP.md) and [changelog](CHANGELOG.md). Start with a [small contribution](CONTRIBUTING.md#good-first-issues), a [template](public/templates/README.md) or an [adapter](docs/architecture/extensions.md). Include a reproducible test using fictional data. [Open an issue](https://github.com/maximally0/reachly/issues/new/choose) or [browse pull requests](https://github.com/maximally0/reachly/pulls).
 
 ## License
 

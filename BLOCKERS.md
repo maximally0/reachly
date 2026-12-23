@@ -1,6 +1,6 @@
 # Constraints
 
-No deployment, release upload or prospect communication is authorized. Test results distinguish simulated transports from provider acceptance. Distribution of the inherited artwork and code requires confirming the owner's grant. The original repository mentions MIT in its copy but does not ship a LICENSE file.
+Reachly is public on GitHub as a source preview. Desktop packages remain unsigned. Hosted service deployment, package distribution and prospect communication are separate from publishing source.
 
 ## Current evidence limits
 
