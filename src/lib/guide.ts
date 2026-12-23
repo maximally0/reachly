@@ -376,7 +376,7 @@ export const guides: Guide[] = [
       },
       {
         heading: "Export privately",
-        copy: "Print the company, campaign or analytics page and choose Save as PDF. Use CSV for your CRM. Workspace JSON excludes credentials. Reports are private files that you choose whether to share.",
+        copy: "Open Print / PDF on a company, campaign or analytics page. Review the summary and save a PDF or an offline HTML copy. CSV is available for your CRM. Workspace JSON excludes credentials.",
       },
     ],
   },
@@ -402,7 +402,7 @@ export const guides: Guide[] = [
       },
       {
         heading: "Share a report",
-        copy: "Choose Print / PDF on a profile, campaign or Analytics. In the print dialog select Save as PDF. CSV exports are available for prospects, signals, message activity and provider usage. These downloads can contain personal data. Review them before sharing.",
+        copy: "Choose Print / PDF on a profile, campaign or Analytics. Preview the summary, then choose Save HTML or Print or save PDF. Contact fields and message bodies are excluded. Check names, notes and sources before sharing. Prospect, signal, message and usage CSV files can include private data.",
         href: "/app/#analytics",
         action: "Open analytics",
       },

@@ -734,6 +734,23 @@
 .reach .toast.error {
   background: #8b2734;
 }
+.reach .toast > span {
+  overflow-wrap: anywhere;
+}
+.reach .toast .dismiss {
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  flex: 0 0 36px;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: white;
+  background: #ffffff17;
+}
+.reach .toast .dismiss:focus-visible {
+  outline-color: white;
+}
 .reach .error-note {
   color: #98263b;
   background: #fff0f2;
@@ -3043,5 +3060,37 @@ a.r-tag:hover {
   }
   .plot-day b {
     font-size: 10px;
+  }
+}
+.reachly-print {
+  display: none;
+}
+.report-preview {
+  overflow: hidden;
+  border: 1px solid var(--edge);
+  border-radius: 14px;
+}
+@media print {
+  @page {
+    margin: 14mm;
+  }
+  body:has(.reachly-print) {
+    background: white !important;
+    overflow: visible !important;
+    height: auto !important;
+    min-height: 0 !important;
+  }
+  body:has(.reachly-print) > :not(.reachly-print) {
+    display: none !important;
+  }
+  body:has(.reachly-print) dialog,
+  body:has(.reachly-print) dialog::backdrop {
+    display: none !important;
+  }
+  .reachly-print {
+    display: block !important;
+  }
+  .studio[data-demo="true"] .surface:before {
+    content: "Reachly / Fictional demo data" !important;
   }
 }

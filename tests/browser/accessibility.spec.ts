@@ -160,3 +160,35 @@ test("lost connection on first visit displays recovery instructions", async ({
   await p.getByRole("button", { name: "Explore the demo" }).click();
   await expect(p.locator(".demo-flag")).toBeVisible();
 });
+test("multilingual and unbroken company names keep reading direction and narrow reflow", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 320, height: 720 });
+  await p.goto("/app/");
+  await p.getByRole("button", { name: "Explore the demo" }).click();
+  await expect(p.locator(".demo-flag")).toBeVisible();
+  const name = "شركة الطيران 青空 🌍 " + "International".repeat(9);
+  const result = await p.request.post("/api/leads", {
+    headers: { "x-reachly": "1" },
+    data: {
+      name,
+      domain: "aero.example",
+      description: "研究と設計のチーム",
+      industry: "تصميم",
+      services: ["Design"],
+    },
+  });
+  expect(result.ok()).toBeTruthy();
+  const company = await result.json();
+  await p.goto("/app/#prospects/" + company.lead.id);
+  await p.reload();
+  const title = p.getByRole("heading", { name, exact: true });
+  await expect(title).toBeVisible();
+  expect(await title.evaluate((el) => getComputedStyle(el).direction)).toBe(
+    "rtl",
+  );
+  await audit(p, "long-company");
+  await p.getByRole("button", { name: "Print / PDF" }).click();
+  await expect(p.getByRole("dialog")).toContainText(name);
+  await audit(p, "narrow-report");
+});

@@ -108,3 +108,16 @@ The live journey test reached an unapproved local draft. Three pages on the Pyth
 ## Adding a source
 
 Start from [the exported functions](../../engine/sources/__init__.py). A new adapter should accept plain inputs, send only the fields the provider requires, map results into the existing shapes, retain evidence and expose policy blocks. Use the shared transport, a fixed provider host or an authorized HTTPS endpoint and a credential header. Raise `SourceError` with a safe message and appropriate retry metadata. Never include request secrets or raw provider errors. Add the source to settings and UI only after testing positive, empty, denial, timeout and malformed responses. Keep the demo on its offline path.
+## Browser check with public data
+
+The optional [full browser check](../../scripts/verify-source.mjs) exercises the production interface against an isolated temporary installation. It registers a new workspace with a random passphrase, uses the default directory and local template, checks that no mail accounts or campaigns exist and removes this workspace. It outputs only the requested domain, counts, verification status and draft type. Use it only when the public reads are authorized. No screenshots or saved browser traces are needed.
+
+After `npm run build` start `uv run --locked python tests/browser_server.py 7796` in one terminal. In a second terminal on Windows use the commands below. In a POSIX shell use `REACHLY_PUBLIC_READS=1 node scripts/verify-source.mjs`.
+
+```powershell
+$env:REACHLY_PUBLIC_READS = '1'
+node scripts/verify-source.mjs
+Remove-Item Env:REACHLY_PUBLIC_READS
+```
+
+The check on 23 December 2026 returned three pages, two candidates, an unknown address result, an unapproved template draft and zero messages. The temporary workspace was removed. Directory listings, site content and rate limits may change.

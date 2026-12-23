@@ -1,4 +1,6 @@
 "use client";
+import { signalDate, companies } from "@/lib/i18n";
+import { ReportButton } from "./reports";
 import { useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -14,7 +16,6 @@ import {
   LoaderCircle,
   Pencil,
   Plus,
-  Printer,
   RefreshCw,
   Search,
   ShieldCheck,
@@ -62,10 +63,18 @@ export function Discover() {
   const demo = data.workspace.demo;
   const [job, setJob] = useState("");
   const current = data.jobs.find((j) => j.id === job);
-  const [query, setQuery] = useState(data.workspace.settings.icp);
-  const [source, setSource] = useState(data.workspace.settings.search);
-  const waiting =
-    !!job && (!current || ["running", "queued"].includes(current.status));
+  const prior = data.search.find((r) => r.id === id);
+  const [query, setQuery] = useState(
+    prior?.criteria.query ?? data.workspace.settings.icp,
+  );
+  const [source, setSource] = useState(
+    prior &&
+      (["wikidata", "urls", "workspace", "sample"].includes(prior.provider) ||
+        data.providers.some((p) => p.provider === prior.provider))
+      ? prior.provider
+      : data.workspace.settings.search,
+  );
+  const waiting = !!current && ["running", "queued"].includes(current.status);
   const found =
     data.search.find((r) => r.id === (current?.result.search_id || id)) ||
     data.search[0];
@@ -198,6 +207,11 @@ export function Discover() {
           Checking the directory and ranking matching records.{" "}
           <NextLink href="#activity">View progress</NextLink>
         </div>
+      ) : job && !current ? (
+        <p role="status" className="r-note">
+          This search is outside the recent jobs list. Check Activity or choose
+          a recent search.
+        </p>
       ) : current?.status === "failed" ? (
         <p role="alert" className="error-note">
           {current.error}
@@ -280,7 +294,7 @@ function Results({ result: r }: { result: SearchResult }) {
   return (
     <section className="section-block results">
       <div className="row spread">
-        <h2>{r.results.length} companies</h2>
+        <h2>{companies(r.results.length)}</h2>
         <small>
           {titleCase(r.provider)} · {fmt(r.created)}
         </small>
@@ -1020,9 +1034,7 @@ function Profile({ lead: l }: { lead: Prospect }) {
           Prospects
         </LinkBtn>
         <div className="actions">
-          <Btn icon={Printer} onClick={() => window.print()}>
-            Print / PDF
-          </Btn>
+          <ReportButton lead={l} />
           <Btn icon={Pencil} onClick={() => setEdit(true)}>
             Edit
           </Btn>
@@ -1039,7 +1051,7 @@ function Profile({ lead: l }: { lead: Prospect }) {
       <div className="profile-title">
         <Mark name={l.name} size={64} />
         <div>
-          <h1>{l.name}</h1>
+          <h1 dir="auto">{l.name}</h1>
           <div className="actions">
             <Source url={l.website}>{l.domain}</Source>
             <span>
@@ -1133,7 +1145,9 @@ function Profile({ lead: l }: { lead: Prospect }) {
                       <Source url={source.url}>
                         {source.title || source.url}
                       </Source>
-                      <p className="quiet">{source.excerpt}</p>
+                      <p dir="auto" className="quiet">
+                        {source.excerpt}
+                      </p>
                     </div>
                   </div>
                 ))}
@@ -1215,7 +1229,7 @@ function Profile({ lead: l }: { lead: Prospect }) {
                 <div key={s.id}>
                   <Source url={s.url}>{s.title}</Source>
                   <p>
-                    {s.kind} · {s.published || s.observed}
+                    {s.kind} · {signalDate(s.published || s.observed)}
                   </p>
                 </div>
               ))}

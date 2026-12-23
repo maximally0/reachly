@@ -11,6 +11,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from fastapi.staticfiles import StaticFiles
+from starlette.middleware.gzip import GZipMiddleware
 
 from . import __version__, auth, campaigns, crm, flows, providers, settings, worker
 from .assets import ROOT as ASSETS
@@ -184,7 +185,17 @@ def build():
     for module in [auth, crm, settings, campaigns, flows]:
         api.include_router(module.router)
     if ASSETS.is_dir():
-        api.mount("/", StaticFiles(directory=ASSETS, html=True), name="ui")
+        # Compress the public export only. Private responses, including tokens
+        # and user-controlled inputs, stay outside this middleware.
+        static = StaticFiles(directory=ASSETS, html=True)
+        compact = GZipMiddleware(static, minimum_size=1024, compresslevel=4)
+
+        async def serve_static(scope, receive, send):
+            path = scope.get("path", "")
+            use_gzip = path.endswith(("/", ".html", ".js", ".css", ".svg", ".txt", ".json"))
+            await (compact if use_gzip else static)(scope, receive, send)
+
+        api.mount("/", serve_static, name="ui")
     return api
 
 

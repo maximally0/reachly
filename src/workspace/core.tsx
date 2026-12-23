@@ -45,6 +45,12 @@ export async function request<T>(
     if (res.status === 401 && !["login", "register"].includes(path))
       window.dispatchEvent(new Event("reachly:logout"));
     const message = (await res.json().catch(() => null))?.detail;
+    if (
+      res.status === 409 &&
+      typeof message === "string" &&
+      message.startsWith("Workspace changed in another tab")
+    )
+      window.dispatchEvent(new Event("reachly:logout"));
     throw new Error(
       typeof message === "string"
         ? message
@@ -83,30 +89,7 @@ export function useApp() {
   if (!value) throw Error("Workspace unavailable");
   return value;
 }
-export const fmt = (seconds?: number, zone?: string) =>
-  seconds
-    ? new Intl.DateTimeFormat(undefined, {
-        month: "short",
-        day: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        timeZone: zone,
-      }).format(seconds * 1000)
-    : "Never";
-export const day = (seconds: number) =>
-  new Intl.DateTimeFormat(undefined, {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-  }).format(seconds * 1000);
-export const money = (usd?: number | null) =>
-  usd == null
-    ? "Unpriced"
-    : new Intl.NumberFormat("en-US", {
-        style: "currency",
-        currency: "USD",
-        maximumFractionDigits: 5,
-      }).format(usd);
+export { fmt, day, money } from "@/lib/i18n";
 export const titleCase = (s = "") =>
   s.replaceAll("_", " ").replace(/^./, (c) => c.toUpperCase());
 export const names = (a: Prospect[], id: string) => a.find((x) => x.id === id);
@@ -430,7 +413,7 @@ export function Mark({ name, size = 32 }: { name: string; size?: number }) {
     .split(/\s+/)
     .filter((s) => s !== "&")
     .slice(0, 2)
-    .map((s) => s[0])
+    .map((s) => Array.from(s)[0])
     .join("");
   return (
     <span
@@ -458,8 +441,8 @@ export function Company({
     <a className="r-company" href={"#prospects/" + lead.id}>
       <Mark name={lead.name} />
       <span>
-        <strong>{lead.name}</strong>
-        {detail && <small>{lead.domain}</small>}
+        <strong dir="auto">{lead.name}</strong>
+        {detail && <small dir="ltr">{lead.domain}</small>}
       </span>
     </a>
   );

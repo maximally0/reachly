@@ -38,3 +38,8 @@ Leave the demo using **Create workspace**. Enter a name, short ID, unique passph
 - Live activation requires the specific recipient count. Recheck any unrecognized activity. If the result says uncertain, reconcile the provider’s sent mail before any further action.
 
 For a safe first exercise, use only the demo. Keep a desktop window open while its worker needs to run. See [hosting and backups](architecture/deploy.md) for continuous operation.
+## Share the results deliberately
+
+Open a company, campaign or **Analytics** and choose **Print / PDF**. Review the exact summary, then select **Print or save PDF** to use the system print dialog or **Save HTML** for a standalone file that opens offline. If the native window doesn't offer PDF printing, open that HTML copy in a browser and choose Print.
+
+The summary leaves out recipient lists, contact fields, message bodies and credentials. It can still contain company names, campaign names, descriptions and source paths. Check these before sharing. CSV and workspace JSON contain more detailed, potentially personal records. Nothing is uploaded or made public by these controls.

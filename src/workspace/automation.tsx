@@ -1,4 +1,5 @@
 "use client";
+import { signalDate } from "@/lib/i18n";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import {
   Activity,
@@ -129,13 +130,13 @@ export function Signals() {
                   </a>
                   <Badge value={s.kind} />
                 </div>
-                <h3>{s.title}</h3>
+                <h3 dir="auto">{s.title}</h3>
                 <div className="row spread wrap">
                   <Source url={s.url} />
                   <small>
                     {s.published
-                      ? "Published " + s.published
-                      : "Observed " + s.observed}
+                      ? "Published " + signalDate(s.published)
+                      : "Observed " + signalDate(s.observed)}
                   </small>
                 </div>
               </article>

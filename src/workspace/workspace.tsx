@@ -1,4 +1,5 @@
 "use client";
+import { messages } from "@/lib/i18n";
 import {
   useCallback,
   useEffect,
@@ -58,47 +59,73 @@ import { Drafts, Campaigns, InboxView } from "./outreach";
 import { Signals, Flows } from "./automation";
 import { SettingsView } from "./settings";
 
+const { entry: entryCopy, navigation, sections } = messages;
 const nav = [
-  { path: "overview", label: "Overview", icon: LayoutGrid, view: Overview },
+  {
+    path: "overview",
+    label: navigation.overview,
+    icon: LayoutGrid,
+    view: Overview,
+  },
   {
     path: "discover",
-    label: "Discover",
+    label: navigation.discover,
     icon: Compass,
     view: Discover,
-    group: "Prospecting",
+    group: sections.prospecting,
   },
-  { path: "prospects", label: "Prospects", icon: UsersRound, view: Prospects },
+  {
+    path: "prospects",
+    label: navigation.prospects,
+    icon: UsersRound,
+    view: Prospects,
+  },
   {
     path: "enrichment",
-    label: "Enrichment",
+    label: navigation.enrichment,
     icon: ShieldCheck,
     view: Enrichment,
   },
-  { path: "signals", label: "Signals", icon: Zap, view: Signals },
+  { path: "signals", label: navigation.signals, icon: Zap, view: Signals },
   {
     path: "drafts",
-    label: "Drafts",
+    label: navigation.drafts,
     icon: FilePenLine,
     view: Drafts,
-    group: "Outreach",
+    group: sections.outreach,
   },
-  { path: "campaigns", label: "Campaigns", icon: Send, view: Campaigns },
-  { path: "inbox", label: "Inbox", icon: Inbox, view: InboxView },
+  {
+    path: "campaigns",
+    label: navigation.campaigns,
+    icon: Send,
+    view: Campaigns,
+  },
+  { path: "inbox", label: navigation.inbox, icon: Inbox, view: InboxView },
   {
     path: "workflows",
-    label: "Workflows",
+    label: navigation.workflows,
     icon: Network,
     view: Flows,
-    group: "Workspace",
+    group: sections.workspace,
   },
   {
     path: "analytics",
-    label: "Analytics",
+    label: navigation.analytics,
     icon: ChartNoAxesCombined,
     view: Analytics,
   },
-  { path: "activity", label: "Activity", icon: Activity, view: ActivityView },
-  { path: "settings", label: "Settings", icon: Settings2, view: SettingsView },
+  {
+    path: "activity",
+    label: navigation.activity,
+    icon: Activity,
+    view: ActivityView,
+  },
+  {
+    path: "settings",
+    label: navigation.settings,
+    icon: Settings2,
+    view: SettingsView,
+  },
 ];
 const textError = (e: unknown) =>
   e instanceof Error ? e.message : "Something went wrong. Try again.";
@@ -129,11 +156,14 @@ export function Workspace() {
   );
   const pending = useRef(false),
     seq = useRef(0);
+  const channel = useRef<BroadcastChannel | null>(null);
+  const signedOut = useRef(false);
   const notify = useCallback(
     (text: string, error = false) => setNotice({ text, error }),
     [],
   );
   const refresh = useCallback(async () => {
+    if (signedOut.current) return;
     const tag = ++seq.current;
     const next = await request<State>("state");
     if (seq.current === tag) {
@@ -143,6 +173,7 @@ export function Workspace() {
   }, []);
   useEffect(() => {
     function leave() {
+      signedOut.current = true;
       seq.current++;
       setData(null);
       setWelcome("login");
@@ -159,6 +190,22 @@ export function Workspace() {
       document.title = (page?.label || "Workspace") + " · Reachly";
     }
     navigate();
+    if (typeof BroadcastChannel !== "undefined") {
+      const bus = new BroadcastChannel("reachly-session");
+      channel.current = bus;
+      bus.onmessage = (event) => {
+        if (event.data !== "changed") return;
+        leave();
+        notify(
+          "Your session changed in another tab. Sign in again or reload this page.",
+          true,
+        );
+      };
+    }
+    const resume = (event: PageTransitionEvent) => {
+      if (event.persisted) window.location.reload();
+    };
+    window.addEventListener("pageshow", resume);
     window.addEventListener("hashchange", navigate);
     window.addEventListener("reachly:logout", leave);
     let ignore = false;
@@ -184,16 +231,16 @@ export function Workspace() {
       });
     return () => {
       ignore = true;
+      channel.current?.close();
+      channel.current = null;
+      window.removeEventListener("pageshow", resume);
       window.removeEventListener("hashchange", navigate);
       window.removeEventListener("reachly:logout", leave);
     };
   }, [refresh, notify]);
   useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(
-      () => setNotice(null),
-      notice.error ? 10500 : 4100,
-    );
+    if (!notice || notice.error) return;
+    const timer = setTimeout(() => setNotice(null), 4100);
     return () => clearTimeout(timer);
   }, [notice]);
   const active = data?.jobs.some(
@@ -209,14 +256,19 @@ export function Workspace() {
         (active || document.visibilityState === "visible") &&
         !pending.current
       )
-        refresh().catch(() =>
-          notify("Connection interrupted. Retrying…", true),
-        );
+        refresh().catch(() => {
+          if (!signedOut.current)
+            notify("Connection interrupted. Retrying…", true);
+        });
     };
+    // The worker checks its queue every half second. Catch quick jobs on the
+    // next pass, then back off for longer network requests.
+    const quick = active ? setTimeout(update, 540) : undefined;
     const interval = setInterval(update, active ? 2400 : 20000);
     document.addEventListener("visibilitychange", update);
     return () => {
       clearInterval(interval);
+      clearTimeout(quick);
       document.removeEventListener("visibilitychange", update);
     };
   }, [wid, active, refresh, notify]);
@@ -232,6 +284,19 @@ export function Workspace() {
     setNotice(null);
     try {
       const res = await request<T>(path, body, method);
+      if (
+        [
+          "login",
+          "register",
+          "demo",
+          "logout",
+          "passphrase",
+          "delete",
+        ].includes(path)
+      ) {
+        signedOut.current = ["logout", "delete"].includes(path);
+        channel.current?.postMessage("changed");
+      }
       if (path === "logout") {
         seq.current++;
         setData(null);
@@ -322,6 +387,7 @@ export function Workspace() {
         error={notice?.error ? notice.text : ""}
         session={session}
         first={welcome}
+        dismiss={() => setNotice(null)}
         key={welcome}
       />
     );
@@ -342,7 +408,7 @@ export function Workspace() {
         sessionDesktop: session.desktop,
       }}
     >
-      <Shell key={data.workspace.id} />
+      <Shell key={data.workspace.id} dismiss={() => setNotice(null)} />
     </Ctx.Provider>
   );
 }
@@ -353,16 +419,22 @@ function Welcome({
   error,
   session,
   first,
+  dismiss,
 }: {
+  dismiss: () => void;
   act: Act;
   busy: boolean;
   error: string;
   session: Session;
   first: string;
 }) {
-  const [screen, set] = useState(first),
+  const [screen, setScreen] = useState(first),
     [slug, setSlug] = useState(""),
     [custom, setCustom] = useState(false);
+  const set = (next: string) => {
+    dismiss();
+    setScreen(next);
+  };
   const login = screen === "login";
   const handle = (e: FormEvent<HTMLFormElement>) => {
     const fields = formData(e);
@@ -381,7 +453,7 @@ function Welcome({
             <br />
             engine.
           </h2>
-          <p>From a first search to a real conversation.</p>
+          <p>{entryCopy.tagline}</p>
         </div>
       </section>
       <section className="welcome-form">
@@ -391,16 +463,16 @@ function Welcome({
               <span className="overline">
                 <span className="green-dot" />{" "}
                 {session.desktop
-                  ? "Running on this device"
+                  ? entryCopy.desktop
                   : session.remote
-                    ? "Self-hosted server"
-                    : "Local server"}
+                    ? entryCopy.privateHost
+                    : entryCopy.local}
               </span>
-              <h1>Welcome to Reachly</h1>
+              <h1>{entryCopy.title}</h1>
               <p>
                 {session.demo_enabled === false
-                  ? "Create a private workspace on your server."
-                  : "Explore a sample campaign or start with a clean workspace of your own."}
+                  ? entryCopy.privateIntroduction
+                  : entryCopy.introduction}
               </p>
               <div className="stack">
                 {session.demo_enabled !== false && (
@@ -413,8 +485,8 @@ function Welcome({
                       <Sparkles size={23} />
                     </span>
                     <span>
-                      <strong>Explore the demo</strong>
-                      <small>Sample data. No sign-up or real email.</small>
+                      <strong>{entryCopy.demo}</strong>
+                      <small>{entryCopy.demoHint}</small>
                     </span>
                     <ArrowRight size={20} />
                   </button>
@@ -428,16 +500,16 @@ function Welcome({
                     <UsersRound size={23} />
                   </span>
                   <span>
-                    <strong>Create a workspace</strong>
-                    <small>Keep your own lists, drafts and settings.</small>
+                    <strong>{entryCopy.create}</strong>
+                    <small>{entryCopy.createHint}</small>
                   </span>
                   <ChevronRight size={20} />
                 </button>
               </div>
               <div className="row middle">
-                Already have a workspace?{" "}
+                {entryCopy.already}{" "}
                 <button className="text-link" onClick={() => set("login")}>
-                  Sign in
+                  {entryCopy.signIn}
                 </button>
               </div>
             </>
@@ -448,17 +520,13 @@ function Welcome({
                 kind="muted small"
                 onClick={() => set("welcome")}
               >
-                Back
+                {entryCopy.back}
               </Btn>
-              <h1>{login ? "Welcome back" : "Make it yours"}</h1>
-              <p>
-                {login
-                  ? "Use the ID and passphrase you chose on this server."
-                  : "Your data stays on this installation. You can explore it before connecting any providers."}
-              </p>
+              <h1>{login ? entryCopy.welcomeBack : entryCopy.newOwner}</h1>
+              <p>{login ? entryCopy.signInHint : entryCopy.privateHint}</p>
               <form className="stack" onSubmit={handle}>
                 {!login && (
-                  <Field label="Workspace name">
+                  <Field label={entryCopy.name}>
                     <input
                       name="name"
                       required
@@ -478,12 +546,8 @@ function Welcome({
                   </Field>
                 )}
                 <Field
-                  label="Workspace ID"
-                  hint={
-                    !login
-                      ? "Use 2–46 lowercase letters, numbers or hyphens. Keep this ID for sign-in."
-                      : null
-                  }
+                  label={entryCopy.identifier}
+                  hint={!login ? entryCopy.idHint : null}
                 >
                   <input
                     autoComplete="username"
@@ -500,12 +564,8 @@ function Welcome({
                   />
                 </Field>
                 <Field
-                  label="Passphrase"
-                  hint={
-                    !login
-                      ? "At least 12 characters. Save it safely. There is no email reset."
-                      : null
-                  }
+                  label={entryCopy.passphrase}
+                  hint={!login ? entryCopy.passwordHint : null}
                 >
                   <input
                     type="password"
@@ -517,7 +577,7 @@ function Welcome({
                   />
                 </Field>
                 {!login && session.setup_required && (
-                  <Field label="Server setup code">
+                  <Field label={entryCopy.setupCode}>
                     <input
                       type="password"
                       autoComplete="off"
@@ -527,7 +587,7 @@ function Welcome({
                   </Field>
                 )}
                 {!login && (
-                  <Field label="Who would you like to reach? (optional)">
+                  <Field label={entryCopy.who}>
                     <input
                       name="icp"
                       placeholder="e.g. Independent design studios in Berlin"
@@ -541,15 +601,25 @@ function Welcome({
                   disabled={busy}
                   icon={busy ? LoaderCircle : ArrowRight}
                 >
-                  {login ? "Sign in" : "Create workspace"}
+                  {login ? entryCopy.signIn : entryCopy.register}
                 </Btn>
               </form>
             </>
           )}
           {error && (
-            <p role="alert" className="error-note">
+            <div role="alert" className="error-note">
               {error}
-            </p>
+              {error.toLowerCase().includes("reload") && (
+                <button
+                  type="button"
+                  className="text-link"
+                  onClick={() => window.location.reload()}
+                >
+                  {" "}
+                  Reload
+                </button>
+              )}
+            </div>
           )}
           <div className="welcome-help">
             <a href="/docs/#desktop">Desktop</a>
@@ -628,7 +698,7 @@ function Navigation({ close }: { close?: () => void }) {
   );
 }
 
-function Shell() {
+function Shell({ dismiss }: { dismiss: () => void }) {
   const { data, route, id, sub, notice, busy, logout } = useApp();
   const [mode, set] = useState("");
   const entry = nav.find((n) => n.path === route) ?? nav[0];
@@ -652,7 +722,11 @@ function Shell() {
     return () => window.removeEventListener("keydown", hotkey);
   }, []);
   return (
-    <div className="reach studio" data-wid={data.workspace.id}>
+    <div
+      className="reach studio"
+      data-wid={data.workspace.id}
+      data-demo={data.workspace.demo}
+    >
       <aside className="sidebar">
         <Navigation />
       </aside>
@@ -725,7 +799,17 @@ function Shell() {
           className={"toast" + (notice.error ? " error" : "")}
         >
           {notice.error ? <CircleAlert size={18} /> : <Check size={18} />}
-          {notice.text}
+          <span>{notice.text}</span>
+          {notice.error && (
+            <button
+              type="button"
+              className="dismiss"
+              aria-label="Dismiss error"
+              onClick={dismiss}
+            >
+              <X size={18} />
+            </button>
+          )}
         </div>
       )}
     </div>

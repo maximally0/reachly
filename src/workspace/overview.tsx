@@ -1,4 +1,5 @@
 "use client";
+import { ReportButton, totals } from "./reports";
 import { useState } from "react";
 import {
   ArrowRight,
@@ -11,7 +12,6 @@ import {
   Download,
   MessageCircle,
   Plus,
-  Printer,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -39,19 +39,6 @@ import {
 } from "./core";
 import type { State } from "./types";
 
-function totals(data: State) {
-  const mail = data.message.filter((m) => m.classification !== "test");
-  const sent = mail.filter((m) => m.status === "sent" && m.direction === "out");
-  return {
-    sent,
-    suppressed: data.suppression.length,
-    replies: mail.filter((m) => m.classification === "reply"),
-    bounces: mail.filter((m) => m.classification === "bounce"),
-    verified: data.lead.filter((l) => l.verification === "confirmed").length,
-    researched: data.lead.filter((l) => l.researched).length,
-    contacted: new Set(sent.map((m) => m.lead_id)).size,
-  };
-}
 function Stats({ data }: { data: State }) {
   const t = totals(data);
   const stats = [
@@ -462,9 +449,7 @@ export function Analytics() {
         <LinkBtn href="/api/export/messages.csv" icon={Download} download>
           Messages CSV
         </LinkBtn>
-        <Btn icon={Printer} kind="primary" onClick={() => window.print()}>
-          Print / PDF
-        </Btn>
+        <ReportButton />
       </PageHead>
       <Stats data={data} />
       <div className="analytics-grid">

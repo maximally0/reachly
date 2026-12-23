@@ -1,4 +1,5 @@
 "use client";
+import { zones } from "@/lib/i18n";
 import { useState, type FormEvent } from "react";
 import {
   ArrowDown,
@@ -194,7 +195,7 @@ function Preferences() {
               required
             />
             <datalist id="zones">
-              {["UTC", ...Intl.supportedValuesOf("timeZone")].map((z) => (
+              {zones.map((z) => (
                 <option value={z} key={z} />
               ))}
             </datalist>

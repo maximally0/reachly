@@ -229,13 +229,11 @@ test("workflow import disables schedules, retains branch targets, and exports no
       { op: "tag", text: "Follow-up" },
     ],
   };
-  await p
-    .getByLabel("Workflow JSON", { exact: true })
-    .setInputFiles({
-      name: "flow.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(JSON.stringify(definition)),
-    });
+  await p.getByLabel("Workflow JSON", { exact: true }).setInputFiles({
+    name: "flow.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(definition)),
+  });
   await expect(p.getByRole("button", { name: "Manual trigger" })).toBeVisible();
   await expect(p.getByLabel("Name", { exact: true })).toHaveValue(
     "Qualification",
@@ -267,4 +265,48 @@ test("workflow import disables schedules, retains branch targets, and exports no
     "tag",
   ]);
   expect(content).not.toContain("amara-law.example");
+});
+test("sign-out clears other open tabs before another workspace can render", async ({
+  page: p,
+  context,
+}) => {
+  await demo(p);
+  const other = await context.newPage();
+  await other.goto("/app/#prospects");
+  await expect(other.locator(".view-prospects")).toBeVisible();
+  await p.getByRole("button", { name: "Exit demo" }).click();
+  await expect(
+    p.getByRole("heading", { name: "Welcome to Reachly" }),
+  ).toBeVisible();
+  await expect(other.locator(".studio")).toHaveCount(0, { timeout: 4000 });
+  await expect(other.locator("main [role=alert]")).toContainText(
+    "session changed in another tab",
+  );
+  await other.getByRole("button", { name: "Reload" }).click();
+  await expect(
+    other.getByRole("heading", { name: "Welcome to Reachly" }),
+  ).toBeVisible();
+  await other.close();
+});
+
+test("reopening a saved discovery restores its original search and results", async ({
+  page: p,
+}) => {
+  await demo(p);
+  await visit(p, "discover");
+  const terms = p.getByLabel("Ideal customer profile");
+  for (const q of [
+    "US design studios with 30 employees",
+    "Recruiting agencies in Germany",
+  ]) {
+    await terms.fill(q);
+    await p.getByRole("button", { name: "Find companies" }).click();
+    await expect(p.locator(".results p.quiet").first()).toHaveText(q);
+  }
+  await p.getByText("Recent searches", { exact: true }).click();
+  await p.getByRole("button", { name: /US design studios/ }).click();
+  await expect(terms).toHaveValue("US design studios with 30 employees");
+  await expect(p.locator(".results p.quiet").first()).toHaveText(
+    "US design studios with 30 employees",
+  );
 });

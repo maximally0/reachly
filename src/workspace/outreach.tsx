@@ -1,4 +1,6 @@
 "use client";
+import { zones } from "@/lib/i18n";
+import { ReportButton } from "./reports";
 import { useEffect, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
@@ -12,7 +14,6 @@ import {
   Inbox,
   MailCheck,
   Plus,
-  Printer,
   RefreshCw,
   Send,
   ShieldCheck,
@@ -233,6 +234,7 @@ function Composer({ draft: d }: { draft: Draft }) {
         </label>
         <textarea
           aria-label="Message body"
+          dir="auto"
           name="body"
           required
           maxLength={10000}
@@ -313,7 +315,7 @@ function Composer({ draft: d }: { draft: Draft }) {
           {other.map((r) => (
             <article key={r.id}>
               <NextLink href={"#drafts/" + r.id}>{r.subject}</NextLink>
-              <p>{r.body}</p>
+              <p dir="auto">{r.body}</p>
             </article>
           ))}
           {history.map((r) => (
@@ -321,7 +323,7 @@ function Composer({ draft: d }: { draft: Draft }) {
               <b>
                 v{r.revision} · {r.subject}
               </b>
-              <p>{r.body}</p>
+              <p dir="auto">{r.body}</p>
             </article>
           ))}
         </details>
@@ -656,7 +658,7 @@ function NewCampaign({ editing }: { editing?: Campaign }) {
             />
           </Field>
           <datalist id="zones">
-            {["UTC", ...Intl.supportedValuesOf("timeZone")].map((z) => (
+            {zones.map((z) => (
               <option key={z}>{z}</option>
             ))}
           </datalist>
@@ -766,9 +768,7 @@ function CampaignPage({ campaign: c }: { campaign: Campaign }) {
         <LinkBtn href="#campaigns" kind="muted small" icon={ArrowLeft}>
           Campaigns
         </LinkBtn>
-        <Btn icon={Printer} onClick={() => window.print()}>
-          Print / PDF
-        </Btn>
+        <ReportButton campaign={c} />
       </div>
       <PageHead
         title={c.name}
@@ -1000,7 +1000,7 @@ function Preview({ campaign, review }: { campaign: Campaign; review: Review }) {
             <article key={id}>
               <small>To {d.to}</small>
               <h3>{d.subject}</h3>
-              <p>{d.body}</p>
+              <p dir="auto">{d.body}</p>
             </article>
           )
         );
@@ -1008,7 +1008,7 @@ function Preview({ campaign, review }: { campaign: Campaign; review: Review }) {
       {campaign.steps.map((s, i) => (
         <article key={i}>
           <strong>Follow-up after {s.delay_days} days</strong>
-          <p>{s.body}</p>
+          <p dir="auto">{s.body}</p>
         </article>
       ))}
       <article>
@@ -1171,7 +1171,7 @@ export function InboxView() {
                         <small>{t.lead.name}</small>
                       </div>
                     </div>
-                    <p>{last.body}</p>
+                    <p dir="auto">{last.body}</p>
                     <div className="row spread">
                       <Badge value={t.status} />
                       <small>{fmt(last.date)}</small>
@@ -1230,7 +1230,7 @@ export function InboxView() {
                       {titleCase(m.classification)} · {fmt(m.date)}
                     </small>
                   </div>
-                  <p>{m.body}</p>
+                  <p dir="auto">{m.body}</p>
                 </article>
               ))}
               <Respond
@@ -1330,7 +1330,7 @@ function Respond({ messages }: { messages: Message[] }) {
           {suggestion ? (
             <>
               <strong>Suggested reply</strong>
-              <p>{suggestion.body}</p>
+              <p dir="auto">{suggestion.body}</p>
               <small>{suggestion.reason}</small>
               <Btn
                 onClick={() => {

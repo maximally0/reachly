@@ -252,13 +252,16 @@ def export_csv(kind: str, request: Request):
         table, fields = mapping[kind]
         out = io.StringIO()
         writer = csv.writer(out)
-        writer.writerow(fields)
+        writer.writerow(fields + (["data_environment"] if s.demo else []))
         for obj in s.all(table):
-            writer.writerow(safe_cell(obj.get(k)) for k in fields)
+            writer.writerow(
+                [safe_cell(obj.get(k)) for k in fields] + (["Fictional demo"] if s.demo else [])
+            )
+        label = "reachly-demo" if s.demo else "reachly"
         return Response(
             "\ufeff" + out.getvalue(),
             media_type="text/csv",
-            headers={"Content-Disposition": f'attachment; filename="reachly-{kind}.csv"'},
+            headers={"Content-Disposition": f'attachment; filename="{label}-{kind}.csv"'},
         )
 
 
