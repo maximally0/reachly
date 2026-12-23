@@ -1,22 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
-import { MotionProvider } from "@/components/motion/motion-provider";
+import { GeistSans } from "geist/font/sans";
+import { GeistMono } from "geist/font/mono";
 import { site } from "@/lib/site";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-  display: "swap",
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-  display: "swap",
-});
-
 export const metadata: Metadata = {
+  ...(process.env.REACHLY_SITE_URL
+    ? { metadataBase: new URL(process.env.REACHLY_SITE_URL) }
+    : {}),
   title: {
     default: "Reachly — your outbound engine",
     template: "%s — Reachly",
@@ -36,6 +27,18 @@ export const metadata: Metadata = {
     description: site.description,
     siteName: "Reachly",
     type: "website",
+    ...(process.env.REACHLY_SITE_URL
+      ? {
+          images: [
+            {
+              url: "/images/reachly-social.jpg",
+              width: 1200,
+              height: 630,
+              alt: "Reachly. Your outbound engine.",
+            },
+          ],
+        }
+      : {}),
   },
 };
 
@@ -46,12 +49,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${GeistSans.variable} ${GeistMono.variable}`}>
       <body>
         <a className="skip-link" href="#main">
           Skip to content
         </a>
-        <MotionProvider>{children}</MotionProvider>
+        {children}
       </body>
     </html>
   );

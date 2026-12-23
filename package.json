@@ -1,11 +1,13 @@
 {
   "name": "reachly-web",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "next dev --hostname 127.0.0.1 --port 3777",
     "build": "next build",
-    "start": "next start",
+    "start": "python -m engine serve",
+    "typecheck": "tsc --noEmit",
+    "test:e2e": "playwright test",
     "lint": "eslint"
   },
   "dependencies": {

@@ -1,0 +1,35 @@
+{
+  "name": "Investors & partners",
+  "query": "Seed investors and partnership teams focused on technology startups",
+  "tag": "Investors & partners",
+  "interval": 0,
+  "limit": 5,
+  "min_score": 20,
+  "nodes": [
+    {
+      "op": "discover"
+    },
+    {
+      "op": "research"
+    },
+    {
+      "op": "enrich",
+      "threshold": 80
+    },
+    {
+      "op": "condition",
+      "field": "has_email",
+      "otherwise": 7
+    },
+    {
+      "op": "verify"
+    },
+    {
+      "op": "tag",
+      "text": "Partnership research"
+    },
+    {
+      "op": "analyze"
+    }
+  ]
+}

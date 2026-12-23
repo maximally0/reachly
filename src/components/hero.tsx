@@ -1,16 +1,15 @@
 "use client";
 
 import Image from "next/image";
-import { motion, useReducedMotion } from "motion/react";
+import { motion } from "motion/react";
 import { ArrowRight, Github } from "lucide-react";
 import { DashboardPreview } from "@/components/dashboard-preview";
 import { DURATION, EASE_OUT } from "@/lib/motion";
 import { githubHref, primaryCtaHref } from "@/lib/site";
 
 export function Hero() {
-  const reduced = useReducedMotion();
   const rise = (delay: number) => ({
-    initial: reduced ? false : { opacity: 0, y: 14 },
+    initial: { opacity: 0, y: 14 },
     animate: { opacity: 1, y: 0 },
     transition: { duration: DURATION.base, ease: EASE_OUT, delay },
   });
@@ -35,8 +34,9 @@ export function Hero() {
           In one place.
         </motion.h1>
         <motion.p className="hero-lede" data-reveal="" {...rise(0.14)}>
-          Find prospects, understand their businesses, verify contacts and launch
-          personalized outreach with AI. One open-source, self-hosted platform.
+          Find prospects, understand their businesses, verify contacts and
+          launch personalized outreach with AI. One open-source, self-hosted
+          platform.
         </motion.p>
         <motion.div className="hero-cta" data-reveal="" {...rise(0.22)}>
           <a className="btn btn-white" href={primaryCtaHref}>
@@ -58,7 +58,7 @@ export function Hero() {
       <motion.div
         className="hero-plate"
         data-reveal=""
-        initial={reduced ? false : { opacity: 0, y: 34 }}
+        initial={{ opacity: 0, y: 34 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: DURATION.slow, ease: EASE_OUT, delay: 0.3 }}
       >

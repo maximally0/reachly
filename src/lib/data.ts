@@ -60,7 +60,7 @@ export const leads: Lead[] = [
   {
     initials: "AL",
     company: "Amara Law Group",
-    domain: "amara-law.com",
+    domain: "amara-law.example",
     research: "Complete",
     verification: "Verified",
     stage: "Personalize",
@@ -69,7 +69,7 @@ export const leads: Lead[] = [
   {
     initials: "RI",
     company: "Ridgeway Immigration",
-    domain: "ridgewayimmi.com",
+    domain: "ridgewayimmi.example",
     research: "Complete",
     verification: "Verified",
     stage: "Dispatch",
@@ -77,7 +77,7 @@ export const leads: Lead[] = [
   {
     initials: "KL",
     company: "Kestrel Legal Partners",
-    domain: "kestrellegal.com",
+    domain: "kestrellegal.example",
     research: "Complete",
     verification: "Uncertain",
     stage: "Verify",
@@ -85,7 +85,7 @@ export const leads: Lead[] = [
   {
     initials: "BH",
     company: "Bowen & Hale",
-    domain: "bowenhale.com",
+    domain: "bowenhale.example",
     research: "Queued",
     verification: "Verified",
     stage: "Dispatch",
@@ -93,7 +93,7 @@ export const leads: Lead[] = [
   {
     initials: "NV",
     company: "Northline Visa Counsel",
-    domain: "northlinevisa.com",
+    domain: "northlinevisa.example",
     research: "Complete",
     verification: "Invalid",
     stage: "Verify",
@@ -101,7 +101,7 @@ export const leads: Lead[] = [
   {
     initials: "HP",
     company: "Harbor & Pine Legal",
-    domain: "harborandpine.com",
+    domain: "harborandpine.example",
     research: "Queued",
     verification: "Not run",
     stage: "Research",
@@ -109,7 +109,7 @@ export const leads: Lead[] = [
   {
     initials: "LM",
     company: "Larkin & Moss",
-    domain: "larkinmoss.com",
+    domain: "larkinmoss.example",
     research: "Complete",
     verification: "Verified",
     stage: "Personalize",
@@ -117,7 +117,7 @@ export const leads: Lead[] = [
   {
     initials: "CI",
     company: "Calder Immigration Law",
-    domain: "calderimmi.com",
+    domain: "calderimmi.example",
     research: "Complete",
     verification: "Verified",
     stage: "Personalize",
@@ -148,14 +148,14 @@ export const dashboardFooterNav = [{ label: "Settings", icon: Settings }];
 
 export const selectedProspect = {
   name: "Amara Law Group",
-  domain: "amara-law.com",
+  domain: "amara-law.example",
   meta: "Brooklyn, NY · 18 employees · Immigration law",
   facts: [
     "O-1 and EB-1A petitions for founders and researchers",
     "Weekly visa bulletin published on site",
     "Offices in Brooklyn and Manhattan",
   ],
-  contact: "priya@amara-law.com",
+  contact: "priya@amara-law.example",
   contactMeta: "Priya Raman · Managing partner",
   checks: [
     { name: "Syntax", result: "Pass" },
@@ -179,16 +179,16 @@ export const icpFields = [
 /* ---------------- features ---------------- */
 
 export const discoveryResults = [
-  { name: "Amara Law Group", meta: "amara-law.com · 18 employees" },
-  { name: "Ridgeway Immigration", meta: "ridgewayimmi.com · 24 employees" },
-  { name: "Kestrel Legal Partners", meta: "kestrellegal.com · 12 employees" },
-  { name: "Bowen & Hale", meta: "bowenhale.com · 9 employees" },
+  { name: "Amara Law Group", meta: "amara-law.example · 18 employees" },
+  { name: "Ridgeway Immigration", meta: "ridgewayimmi.example · 24 employees" },
+  { name: "Kestrel Legal Partners", meta: "kestrellegal.example · 12 employees" },
+  { name: "Bowen & Hale", meta: "bowenhale.example · 9 employees" },
 ];
 
 export const researchSources = [
-  "amara-law.com/practice/o-1",
-  "amara-law.com/about",
-  "amara-law.com/insights",
+  "amara-law.example/practice/o-1",
+  "amara-law.example/about",
+  "amara-law.example/insights",
 ];
 
 export const researchFacts = [
@@ -198,7 +198,7 @@ export const researchFacts = [
 ];
 
 export const drafts = {
-  to: "priya@amara-law.com",
+  to: "priya@amara-law.example",
   provider: "Gemini",
   subject: "Question about O-1 petitions for founders",
   body: "Hi Priya — I read that Amara handles O-1 and EB-1A petitions for founders. We help early-stage teams build outbound pipelines and I wanted to ask how you decide which petitions to take on.",
@@ -214,21 +214,21 @@ export const verificationSteps = [
 export const campaignRows = [
   {
     name: "O-1 · Founders",
-    account: "outbound@meridian.co",
+    account: "outbound@meridian.example",
     queued: "84",
     sent: "118",
     bounced: "3",
   },
   {
     name: "EB-1A · Researchers",
-    account: "research@meridian.co",
+    account: "research@meridian.example",
     queued: "26",
     sent: "74",
     bounced: "2",
   },
   {
     name: "L-1 · Agencies",
-    account: "hello@meridian.co",
+    account: "hello@meridian.example",
     queued: "0",
     sent: "92",
     bounced: "1",
@@ -240,7 +240,7 @@ export const connections: { label: string; value: string; icon: LucideIcon }[] =
   { label: "Inboxes", value: "3 connected", icon: Inbox },
   { label: "Model", value: "Gemini", icon: Sparkles },
   { label: "Runtime", value: "Docker", icon: Box },
-  { label: "License", value: "MIT", icon: FileText },
+  { label: "Platform code", value: "MIT", icon: FileText },
 ];
 
 /* ---------------- workflow ---------------- */
@@ -303,9 +303,9 @@ export const stages: Stage[] = [
       {
         label: "Pages read",
         rows: [
-          { value: "amara-law.com/practice/o-1" },
-          { value: "amara-law.com/about" },
-          { value: "amara-law.com/insights" },
+          { value: "amara-law.example/practice/o-1" },
+          { value: "amara-law.example/about" },
+          { value: "amara-law.example/insights" },
         ],
       },
       {
@@ -349,7 +349,7 @@ export const stages: Stage[] = [
       {
         label: "Address",
         rows: [
-          { value: "priya@amara-law.com" },
+          { value: "priya@amara-law.example" },
           { label: "Checked at", value: "SMTP mailbox" },
         ],
       },
@@ -382,7 +382,7 @@ export const stages: Stage[] = [
       {
         label: "Sending account",
         rows: [
-          { value: "outbound@meridian.co" },
+          { value: "outbound@meridian.example" },
           { label: "Provider", value: "Google Workspace" },
         ],
       },
@@ -397,7 +397,7 @@ export const stages: Stage[] = [
       {
         label: "Routing",
         rows: [
-          { label: "Reply-to", value: "outbound@meridian.co" },
+          { label: "Reply-to", value: "outbound@meridian.example" },
           { label: "Suppression", value: "applied" },
         ],
       },
@@ -452,15 +452,15 @@ export const aiProviders = [
 export const sendingProviders = [
   { name: "Google Workspace", category: "Mailbox provider" },
   { name: "Microsoft 365", category: "Mailbox provider" },
-  { name: "Hyvor Relay", category: "SMTP relay" },
-  { name: "Custom SMTP", category: "SMTP relay" },
+  { name: "Custom SMTP", category: "Outgoing mail over TLS" },
+  { name: "IMAP", category: "Incoming mail over TLS" },
 ];
 
 /* ---------------- self-hosting ---------------- */
 
 export const deploymentSpec = [
-  { label: "License", value: "MIT" },
-  { label: "Deployment", value: "Docker, your server" },
+  { label: "Platform code", value: "MIT" },
+  { label: "Deployment", value: "Desktop or Docker" },
   { label: "Data", value: "Your database, your storage" },
 ];
 
@@ -476,21 +476,21 @@ export const ledger = [
   {
     component: "Model usage",
     paidTo: "Gemini, OpenAI, Claude, Groq, or local Ollama",
-    basis: "Per token",
+    basis: "Hosted usage or local compute",
   },
   {
     component: "Sending accounts",
-    paidTo: "Workspace, Microsoft 365, Hyvor Relay, SMTP",
+    paidTo: "Workspace, Microsoft 365 or SMTP provider",
     basis: "Per mailbox",
   },
-  { component: "Verification checks", paidTo: "Your SMTP server", basis: "Included" },
+  { component: "Verification checks", paidTo: "Optional provider", basis: "DNS is free" },
 ];
 
 export const includedWithSoftware = [
-  "Unlimited campaigns",
-  "Unlimited prospect records",
+  "Campaign sequences",
+  "Reusable prospect lists",
   "All six stages",
-  "Full source under MIT",
+  "MIT-licensed engine",
 ];
 
 /* ---------------- faq ---------------- */
@@ -499,31 +499,31 @@ export const faqs = [
   {
     question: "Do I need an OpenAI key to use Reachly?",
     answer:
-      "No single provider is required. Reachly supports Gemini, OpenAI, Anthropic, Groq and a local Ollama instance; connect one or more in settings.",
+      "You can start with the free local template. In Settings, choose Gemini, OpenAI, Anthropic, Groq or a local Ollama model when you need one.",
   },
   {
     question: "Where do prospects come from?",
     answer:
-      "Reachly discovers company sites from the ideal-customer description you write, then crawls those sites. It does not ship a pre-indexed contact database.",
+      "Search Wikidata, connect a search provider, or import your own list. Research a site where you have permission. It does not ship a pre-indexed contact database.",
   },
   {
     question: "Can Reachly guarantee that an address is valid?",
     answer:
-      "No. SMTP checks can be inconclusive because some servers accept every address or refuse verification. Reachly reports confirmed, invalid and uncertain results instead of treating a DNS lookup as proof.",
+      "No. SMTP checks can be inconclusive because some servers accept every address or refuse verification. Reachly distinguishes confirmed, risky, invalid and unknown results. A DNS lookup alone cannot confirm a mailbox.",
   },
   {
     question: "What do I need to send email?",
     answer:
-      "One or more sending accounts: Google Workspace, Microsoft 365, Hyvor Relay, or any SMTP server. Reachly rotates between the accounts you connect.",
+      "Connect Google Workspace, Microsoft 365 or a supported TLS mailbox. Test the connection and choose a sender for each campaign. Follow-ups require incoming mail.",
   },
   {
     question: "Does Reachly replace my CRM?",
     answer:
-      "No. It manages prospects and campaigns; it is not a CRM. Prospect records, campaigns and suppression lists stay in the database you host.",
+      "Reachly tracks prospects, campaign activity and replies. Use CSV or the API to move records into your existing CRM. Your suppression list stays in the workspace.",
   },
   {
     question: "What do I need to run it?",
     answer:
-      "A server with Docker, SQLite or PostgreSQL, and outbound network access for crawling and SMTP checks.",
+      "Use the desktop build or run the server with Docker. The demo stays offline. Live research, mail and hosted models require network access.",
   },
 ];

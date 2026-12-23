@@ -1,0 +1,440 @@
+.library {
+  font-size: 15px;
+  color: var(--ink);
+  --sub: #526680;
+  --link: #075cbc;
+  min-height: 100dvh;
+  letter-spacing: -0.012em;
+  background: #fff;
+}
+.library-header,
+.library-header nav,
+.lib-action,
+.gallery-search,
+.gallery-grid article > div,
+.gallery-actions a,
+.manual-menu,
+.lib-filter,
+.guide-path,
+.guide-link,
+.guide-nav,
+.guide-nav a,
+.snippet button,
+.lib-diagram {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.library-header {
+  justify-content: space-between;
+  height: 76px;
+  padding-inline: 5vw;
+  border-bottom: 1px solid #e2e8f0;
+  background: white;
+  position: sticky;
+  top: 0;
+  z-index: 6;
+}
+.lib-logo .brand-name {
+  font-size: 21px;
+  letter-spacing: -0.05em;
+}
+.lib-logo .brand-tile {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+}
+.library-header nav {
+  gap: 27px;
+  font-size: 14px;
+  font-weight: 540;
+  color: #405575;
+}
+.library-header a[aria-current],
+.library a:hover,
+.guide-nav a,
+.guide-link,
+.gallery-actions a,
+.lib-foot a {
+  color: var(--link);
+}
+.lib-action {
+  background: #0965cd;
+  color: white;
+  font-size: 13px;
+  padding: 10px 16px;
+  border-radius: 12px;
+  font-weight: 560;
+}
+.library .lib-action:hover {
+  background: #074892;
+  color: white;
+}
+.gallery {
+  width: min(1160px, 90%);
+  margin: 36px auto 80px;
+}
+.gallery-cover {
+  padding: 56px 50px;
+  color: white;
+  background:
+    linear-gradient(95deg, #084a9dda, #0759ac70 60%, #197ee600),
+    url("/images/sky-hero.jpg") center 53% / cover;
+  border-radius: 25px;
+  isolation: isolate;
+  position: relative;
+  overflow: hidden;
+}
+.gallery-cover > div {
+  position: relative;
+  z-index: 2;
+}
+.gallery-cover span,
+.manual-layout aside h2 {
+  font: 520 11.5px/1.5 var(--mono);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.library h1 {
+  font-size: clamp(36px, 4vw, 56px);
+  line-height: 1.09;
+  font-weight: 620;
+  letter-spacing: -0.048em;
+  margin: 15px 0;
+}
+.gallery-cover p {
+  max-width: 48ch;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.gallery-cover .r-flight {
+  width: min(40%, 450px);
+  right: 6%;
+  top: 50%;
+  transform: translateY(-50%);
+  position: absolute;
+  filter: drop-shadow(0 8px 7px #084e8d34);
+}
+.gallery-search {
+  margin: 34px 0 20px;
+  justify-content: space-between;
+}
+.library h2 {
+  font-size: 21px;
+  letter-spacing: -0.032em;
+  font-weight: 620;
+}
+.lib-filter {
+  color: var(--sub);
+  background: #f7f9fc;
+  border: 1px solid #d6e1ef;
+  border-radius: 11px;
+  padding: 9px 14px;
+  font-size: 14px;
+}
+.lib-filter input {
+  width: 100%;
+  min-width: 0;
+}
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(315px, 100%), 1fr));
+  gap: 19px;
+}
+.gallery-grid article {
+  padding: 24px;
+  border: 1px solid #dfe6ee;
+  border-radius: 18px;
+  box-shadow: 0 3px 9px #17243a06;
+  display: flex;
+  flex-direction: column;
+}
+.gallery-grid article > div {
+  justify-content: space-between;
+}
+.gallery-grid article h2 {
+  margin: 19px 0 6px;
+}
+.library p,
+.library small,
+.guide-path,
+.manual-layout aside h2,
+.manual-layout aside nav a {
+  color: var(--sub);
+}
+.library .gallery-cover p {
+  color: #fff;
+}
+.gallery-grid article p {
+  line-height: 1.55;
+  font-size: 14px;
+  flex: 1;
+}
+.lib-glyph {
+  display: grid;
+  place-items: center;
+  background: #e9f3ff;
+  border-radius: 13px;
+  width: 43px;
+  height: 43px;
+  color: var(--link);
+}
+.gallery-grid .gallery-flow {
+  justify-content: flex-start;
+  gap: 4px;
+  font-size: 12px;
+  text-transform: capitalize;
+  color: #435773;
+  margin: 19px 0;
+  flex-wrap: wrap;
+}
+.gallery-flow span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.gallery-actions {
+  border-top: 1px solid var(--line);
+  padding-top: 18px;
+  font-size: 13px;
+  font-weight: 570;
+}
+.gallery-actions a:last-child {
+  color: var(--sub);
+}
+.lib-foot {
+  text-align: center;
+  margin-top: 42px;
+}
+.manual-layout {
+  width: min(1230px, 90%);
+  margin: auto;
+  display: grid;
+  grid-template-columns: 245px minmax(0, 1fr);
+  gap: clamp(36px, 7vw, 110px);
+}
+.manual-layout aside {
+  padding: 30px 20px 48px 0;
+  position: sticky;
+  top: 76px;
+  align-self: start;
+  overflow: auto;
+  max-height: calc(100dvh - 76px);
+  border-right: 1px solid var(--line);
+  scrollbar-width: thin;
+}
+.manual-menu {
+  display: none;
+}
+.manual-layout aside h2 {
+  margin: 25px 10px 9px;
+}
+.manual-layout aside nav a {
+  display: block;
+  border-radius: 8px;
+  padding: 8px 11px;
+  line-height: 1.4;
+  font-size: 14px;
+  font-weight: 480;
+}
+.manual-layout aside nav a:hover {
+  background: var(--bg);
+}
+.manual-layout aside nav a[aria-current] {
+  background: #edf5ff;
+  color: var(--link);
+  font-weight: 600;
+}
+.manual-page {
+  padding: 48px 0 105px;
+  max-width: 760px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.library .manual-page h1 {
+  font-size: clamp(32px, 3.5vw, 47px);
+  margin: 21px 0 13px;
+}
+.guide-path,
+.guide-link,
+.guide-nav {
+  font-size: 14px;
+  font-weight: 535;
+}
+.library-intro {
+  font-size: 19px;
+  line-height: 1.55;
+  letter-spacing: -0.018em;
+}
+.manual-page figure {
+  margin: 32px 0;
+  padding: 14px 14px 8px;
+  background: linear-gradient(150deg, #dbeafd, #edf6ff);
+  border-radius: 20px;
+}
+.manual-page img {
+  border-radius: 10px;
+  box-shadow: 0 4px 12px #20325c0d;
+}
+.manual-page figcaption {
+  font-size: 12px;
+  color: #465e7c;
+  text-align: center;
+  margin-top: 10px;
+}
+.manual-page section {
+  margin-top: 35px;
+}
+.manual-page section h2 {
+  font-size: 23px;
+  margin-bottom: 9px;
+}
+.manual-page section p {
+  font-size: 16px;
+  color: #3e506b;
+  line-height: 1.8;
+}
+.guide-link {
+  margin-top: 14px;
+  width: fit-content;
+}
+.guide-nav {
+  justify-content: space-between;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+  margin-top: 48px;
+}
+.guide-nav svg,
+.lib-diagram svg,
+.lib-filter svg {
+  flex: none;
+}
+.snippet {
+  position: relative;
+  margin-top: 16px;
+}
+.snippet pre {
+  padding: 19px 90px 19px 19px;
+  background: #f4f8fd;
+  border: 1px solid #dae6f5;
+  border-radius: 14px;
+  font: 13px/1.8 var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: #164475;
+}
+.snippet button {
+  position: absolute;
+  top: 12px;
+  right: 10px;
+  font-size: 12px;
+  border-radius: 8px;
+  gap: 6px;
+  padding: 8px;
+  background: white;
+  border: 1px solid var(--line);
+}
+.lib-diagram {
+  margin: 24px 0;
+  flex-wrap: wrap;
+  font-size: 13px;
+}
+.lib-diagram span {
+  border-radius: 12px;
+  background: #e9f3ff;
+  color: #094b92;
+  padding: 13px 15px;
+}
+@media (max-width: 850px) {
+  .manual-layout {
+    display: block;
+  }
+  .manual-menu {
+    display: flex;
+    margin: 14px 0;
+    padding: 12px 0;
+    color: var(--link);
+  }
+  .manual-layout aside {
+    display: none;
+    position: relative;
+    top: auto;
+    max-height: 60vh;
+    padding: 8px;
+    border: 1px solid var(--line);
+    border-radius: 15px;
+  }
+  .manual-layout aside.is-open {
+    display: block;
+  }
+  .manual-page {
+    padding-top: 15px;
+  }
+  .library-header {
+    height: 64px;
+  }
+  .library-header nav {
+    gap: 16px;
+  }
+  .gallery-cover {
+    padding: 35px 24px;
+  }
+  .gallery-cover p {
+    max-width: 70%;
+  }
+  .gallery-cover .r-flight {
+    right: 0;
+  }
+}
+@media (max-width: 580px) {
+  .library-header {
+    padding: 0 14px;
+  }
+  .lib-logo .brand-name {
+    display: none;
+  }
+  .library-header nav {
+    gap: 12px;
+    font-size: 13px;
+  }
+  .lib-action {
+    font-size: 12px;
+    padding: 8px;
+  }
+  .lib-action svg {
+    display: none;
+  }
+  .manual-page figure {
+    padding: 8px;
+    border-radius: 13px;
+  }
+  .manual-page section p {
+    font-size: 15px;
+  }
+  .manual-page section h2 {
+    font-size: 21px;
+  }
+  .gallery-cover p {
+    max-width: 100%;
+    font-size: 15px;
+  }
+  .gallery-cover .r-flight {
+    display: none;
+  }
+  .gallery-search {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .gallery-grid article {
+    padding: 20px;
+  }
+  .snippet pre {
+    padding: 54px 16px 18px;
+  }
+}
+.library .lib-foot a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}

@@ -24,7 +24,7 @@ export function DashboardPreview() {
     <div
       className="dash"
       role="img"
-      aria-label="Reachly leads view for the O-1 · Founders campaign: 386 companies, 342 researched, 298 verified and 118 contacted. Amara Law Group is selected and its research, contact and verification results are shown."
+      aria-label="Illustration with sample data. Reachly leads view for the O-1 · Founders campaign: 386 companies, 342 researched, 298 verified and 118 contacted. Amara Law Group is selected and its research, contact and verification results are shown."
     >
       <aside className="dash-side">
         <div className="dash-brand">
@@ -67,7 +67,7 @@ export function DashboardPreview() {
       <div className="dash-main">
         <div className="dash-top">
           <div className="crumb">
-            <span>Campaigns</span>
+            <span>Sample campaign</span>
             <ChevronRight size={12} aria-hidden="true" />
             <b>{campaign.name}</b>
           </div>
@@ -86,7 +86,7 @@ export function DashboardPreview() {
         <div className="dash-head">
           <div>
             <h3 className="dash-title">{campaign.name}</h3>
-            <div className="dash-meta">{campaign.meta}</div>
+            <div className="dash-meta">{campaign.meta} · Example</div>
           </div>
           <div className="seg">
             <span className="seg-item is-on">Leads</span>

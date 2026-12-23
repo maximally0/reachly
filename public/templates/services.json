@@ -1,0 +1,41 @@
+{
+  "name": "B2B services",
+  "query": "B2B service businesses in the United States",
+  "tag": "B2B services",
+  "interval": 0,
+  "limit": 5,
+  "min_score": 20,
+  "nodes": [
+    {
+      "op": "discover"
+    },
+    {
+      "op": "research"
+    },
+    {
+      "op": "enrich",
+      "threshold": 80
+    },
+    {
+      "op": "condition",
+      "field": "has_email",
+      "otherwise": 9
+    },
+    {
+      "op": "verify"
+    },
+    {
+      "op": "draft",
+      "text": "Use one stated service and ask how the team handles new client enquiries."
+    },
+    {
+      "op": "review"
+    },
+    {
+      "op": "send"
+    },
+    {
+      "op": "analyze"
+    }
+  ]
+}

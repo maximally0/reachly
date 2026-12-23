@@ -1,0 +1,786 @@
+"use client";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+} from "react";
+import {
+  Activity,
+  ArrowLeft,
+  ArrowRight,
+  BookOpen,
+  ChartNoAxesCombined,
+  Check,
+  ChevronRight,
+  CircleAlert,
+  ClipboardList,
+  Compass,
+  FilePenLine,
+  Globe,
+  Inbox,
+  LayoutGrid,
+  LoaderCircle,
+  LogOut,
+  Menu,
+  Network,
+  Search,
+  Send,
+  Settings2,
+  ShieldCheck,
+  Sparkles,
+  UsersRound,
+  X,
+  Zap,
+} from "lucide-react";
+import Link from "next/link";
+import { BrandLockup } from "@/components/brand";
+import {
+  Btn,
+  Ctx,
+  Field,
+  LinkBtn,
+  Modal,
+  Plane,
+  formData,
+  go,
+  request,
+  titleCase,
+  useApp,
+  type Act,
+} from "./core";
+import type { State, Job, Session } from "./types";
+import { Overview, ActivityView, Analytics } from "./overview";
+import { Discover, Prospects, Enrichment } from "./prospects";
+import { Drafts, Campaigns, InboxView } from "./outreach";
+import { Signals, Flows } from "./automation";
+import { SettingsView } from "./settings";
+
+const nav = [
+  { path: "overview", label: "Overview", icon: LayoutGrid, view: Overview },
+  {
+    path: "discover",
+    label: "Discover",
+    icon: Compass,
+    view: Discover,
+    group: "Prospecting",
+  },
+  { path: "prospects", label: "Prospects", icon: UsersRound, view: Prospects },
+  {
+    path: "enrichment",
+    label: "Enrichment",
+    icon: ShieldCheck,
+    view: Enrichment,
+  },
+  { path: "signals", label: "Signals", icon: Zap, view: Signals },
+  {
+    path: "drafts",
+    label: "Drafts",
+    icon: FilePenLine,
+    view: Drafts,
+    group: "Outreach",
+  },
+  { path: "campaigns", label: "Campaigns", icon: Send, view: Campaigns },
+  { path: "inbox", label: "Inbox", icon: Inbox, view: InboxView },
+  {
+    path: "workflows",
+    label: "Workflows",
+    icon: Network,
+    view: Flows,
+    group: "Workspace",
+  },
+  {
+    path: "analytics",
+    label: "Analytics",
+    icon: ChartNoAxesCombined,
+    view: Analytics,
+  },
+  { path: "activity", label: "Activity", icon: Activity, view: ActivityView },
+  { path: "settings", label: "Settings", icon: Settings2, view: SettingsView },
+];
+const textError = (e: unknown) =>
+  e instanceof Error ? e.message : "Something went wrong. Try again.";
+async function waitForJob(id: string) {
+  for (let i = 0; i < 100; i++) {
+    await new Promise((r) => setTimeout(r, i < 5 ? 400 : 1500));
+    const job = await request<Job>("jobs/" + id);
+    if (!["running", "queued", "sending"].includes(job.status)) {
+      if (job.status !== "done")
+        throw Error(job.error || "Open Activity for details.");
+      return job;
+    }
+    if (job.due > Date.now() / 1000 + 10)
+      throw Error("This task is scheduled. Follow it in Activity.");
+  }
+  throw Error("Still working. Open Activity to check the result.");
+}
+
+export function Workspace() {
+  const [data, setData] = useState<State | null>(null);
+  const [session, setSession] = useState<Session | null>(null);
+  const [fetched, setFetched] = useState(0);
+  const [busy, setBusy] = useState(false),
+    [location, setLocation] = useState("overview");
+  const [welcome, setWelcome] = useState("welcome");
+  const [notice, setNotice] = useState<{ text: string; error: boolean } | null>(
+    null,
+  );
+  const pending = useRef(false),
+    seq = useRef(0);
+  const notify = useCallback(
+    (text: string, error = false) => setNotice({ text, error }),
+    [],
+  );
+  const refresh = useCallback(async () => {
+    const tag = ++seq.current;
+    const next = await request<State>("state");
+    if (seq.current === tag) {
+      setData(next);
+      setFetched(Date.now() / 1000);
+    }
+  }, []);
+  useEffect(() => {
+    function leave() {
+      seq.current++;
+      setData(null);
+      setWelcome("login");
+      setBusy(false);
+    }
+    function navigate() {
+      const path = window.location.hash.slice(1);
+      if (path === "main") {
+        document.getElementById("main")?.focus();
+        return;
+      }
+      setLocation(path || "overview");
+      const page = nav.find((n) => n.path === path.split("/")[0]);
+      document.title = (page?.label || "Workspace") + " · Reachly";
+      document.getElementById("main")?.focus({ preventScroll: true });
+      window.scrollTo({ top: 0, behavior: "instant" });
+    }
+    navigate();
+    window.addEventListener("hashchange", navigate);
+    window.addEventListener("reachly:logout", leave);
+    let ignore = false;
+    request<Session>("session")
+      .then(async (info) => {
+        if (ignore) return;
+        if (info.authenticated) await refresh();
+        setSession(info);
+      })
+      .catch(() => {
+        if (!ignore) {
+          setSession({
+            authenticated: false,
+            remote: false,
+            setup_required: false,
+            desktop: false,
+          });
+          notify(
+            "Could not reach the server. Check that Reachly is running, then reload.",
+            true,
+          );
+        }
+      });
+    return () => {
+      ignore = true;
+      window.removeEventListener("hashchange", navigate);
+      window.removeEventListener("reachly:logout", leave);
+    };
+  }, [refresh, notify]);
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(
+      () => setNotice(null),
+      notice.error ? 10500 : 4100,
+    );
+    return () => clearTimeout(timer);
+  }, [notice]);
+  const active = data?.jobs.some(
+    (j) =>
+      ["queued", "running", "sending"].includes(j.status) &&
+      j.due <= fetched + 5,
+  );
+  const wid = data?.workspace.id;
+  useEffect(() => {
+    if (!wid) return;
+    const update = () => {
+      if (
+        (active || document.visibilityState === "visible") &&
+        !pending.current
+      )
+        refresh().catch(() =>
+          notify("Connection interrupted. Retrying…", true),
+        );
+    };
+    const interval = setInterval(update, active ? 2400 : 20000);
+    document.addEventListener("visibilitychange", update);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", update);
+    };
+  }, [wid, active, refresh, notify]);
+  const act: Act = async <T,>(
+    path: string,
+    body?: unknown,
+    success?: string,
+    method?: string,
+  ) => {
+    if (pending.current) return;
+    pending.current = true;
+    setBusy(true);
+    setNotice(null);
+    try {
+      const res = await request<T>(path, body, method);
+      if (path === "logout") {
+        seq.current++;
+        setData(null);
+        return res;
+      }
+      if (path === "delete") {
+        seq.current++;
+        setData(null);
+        setWelcome("welcome");
+        go("overview");
+        return res;
+      }
+      if (
+        ["login", "demo", "register"].includes(path) &&
+        location === "overview"
+      )
+        go("overview");
+      await refresh();
+      if (success) notify(success);
+      return res;
+    } catch (e) {
+      notify(textError(e), true);
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  };
+  async function run(op: string, ids: string[], extra = {}) {
+    if (!ids.length) return;
+    const res = await act<{ jobs: string[] }>("run/" + op, { ids, ...extra });
+    if (!res) return;
+    if (ids.length > 5) {
+      notify(ids.length + " tasks queued. Follow them in Activity.");
+      return [];
+    }
+    setBusy(true);
+    pending.current = true;
+    try {
+      const result = await Promise.all(res.jobs.map(waitForJob));
+      await refresh();
+      const j = result[0]?.result;
+      notify(
+        ids.length > 1
+          ? "Updated " + ids.length + " prospects."
+          : op === "enrich"
+            ? j?.applied
+              ? "Contact added. Verify before sending."
+              : j?.matched
+                ? "Candidate saved for review."
+                : "No matching contact found."
+            : op === "verify"
+              ? "Verification · " + titleCase(j.status)
+              : op === "draft"
+                ? "Draft ready for review."
+                : "Research updated.",
+      );
+      return result;
+    } catch (e) {
+      notify(textError(e), true);
+      await refresh().catch(() => {});
+    } finally {
+      pending.current = false;
+      setBusy(false);
+    }
+  }
+  const logout = async (create = false) => {
+    if (await act("logout", {})) {
+      setWelcome(create ? "register" : "welcome");
+      go("overview");
+    }
+  };
+  const [route, id = "", sub = ""] = location.split("/");
+  if (!session)
+    return (
+      <main id="main" className="app-loading">
+        <BrandLockup />
+        <LoaderCircle className="spin" aria-label="Opening Reachly" />
+      </main>
+    );
+  if (!data)
+    return (
+      <Welcome
+        act={act}
+        busy={busy}
+        error={notice?.error ? notice.text : ""}
+        session={session}
+        first={welcome}
+        key={welcome}
+      />
+    );
+  return (
+    <Ctx.Provider
+      value={{
+        data,
+        route,
+        id,
+        sub,
+        act,
+        busy,
+        refresh,
+        run,
+        notify,
+        notice,
+        logout,
+        sessionDesktop: session.desktop,
+      }}
+    >
+      <Shell key={data.workspace.id} />
+    </Ctx.Provider>
+  );
+}
+
+function Welcome({
+  act,
+  busy,
+  error,
+  session,
+  first,
+}: {
+  act: Act;
+  busy: boolean;
+  error: string;
+  session: Session;
+  first: string;
+}) {
+  const [screen, set] = useState(first),
+    [slug, setSlug] = useState(""),
+    [custom, setCustom] = useState(false);
+  const login = screen === "login";
+  const handle = (e: FormEvent<HTMLFormElement>) => {
+    const fields = formData(e);
+    void act(screen, fields);
+  };
+  return (
+    <main id="main" className="reach welcome">
+      <section className="welcome-art">
+        <Link href="/" className="r-brand">
+          <BrandLockup iconSize={18} />
+        </Link>
+        <Plane />
+        <div className="welcome-words">
+          <h2>
+            Your outbound
+            <br />
+            engine.
+          </h2>
+          <p>From a first search to a real conversation.</p>
+        </div>
+      </section>
+      <section className="welcome-form">
+        <div className="welcome-center">
+          {screen === "welcome" ? (
+            <>
+              <span className="overline">
+                <span className="green-dot" />{" "}
+                {session.desktop
+                  ? "Running on this device"
+                  : session.remote
+                    ? "Self-hosted server"
+                    : "Local server"}
+              </span>
+              <h1>Welcome to Reachly</h1>
+              <p>
+                {session.demo_enabled === false
+                  ? "Create a private workspace on your server."
+                  : "Explore a sample campaign or start with a clean workspace of your own."}
+              </p>
+              <div className="stack">
+                {session.demo_enabled !== false && (
+                  <button
+                    disabled={busy}
+                    className="welcome-choice primary"
+                    onClick={() => act("demo", {})}
+                  >
+                    <span>
+                      <Sparkles size={23} />
+                    </span>
+                    <span>
+                      <strong>Explore the demo</strong>
+                      <small>Sample data. No sign-up or real email.</small>
+                    </span>
+                    <ArrowRight size={20} />
+                  </button>
+                )}
+                <button
+                  disabled={busy}
+                  className="welcome-choice"
+                  onClick={() => set("register")}
+                >
+                  <span>
+                    <UsersRound size={23} />
+                  </span>
+                  <span>
+                    <strong>Create a workspace</strong>
+                    <small>Keep your own lists, drafts and settings.</small>
+                  </span>
+                  <ChevronRight size={20} />
+                </button>
+              </div>
+              <div className="row middle">
+                Already have a workspace?{" "}
+                <button className="text-link" onClick={() => set("login")}>
+                  Sign in
+                </button>
+              </div>
+            </>
+          ) : (
+            <>
+              <Btn
+                icon={ArrowLeft}
+                kind="muted small"
+                onClick={() => set("welcome")}
+              >
+                Back
+              </Btn>
+              <h1>{login ? "Welcome back" : "Make it yours"}</h1>
+              <p>
+                {login
+                  ? "Use the ID and passphrase you chose on this server."
+                  : "Your data stays on this installation. You can explore it before connecting any providers."}
+              </p>
+              <form className="stack" onSubmit={handle}>
+                {!login && (
+                  <Field label="Workspace name">
+                    <input
+                      name="name"
+                      required
+                      maxLength={80}
+                      placeholder="Northstar Studio"
+                      onChange={(e) => {
+                        if (!custom)
+                          setSlug(
+                            e.target.value
+                              .toLowerCase()
+                              .replace(/[^a-z0-9]+/g, "-")
+                              .replace(/^-|-$/g, "")
+                              .slice(0, 46),
+                          );
+                      }}
+                    />
+                  </Field>
+                )}
+                <Field
+                  label="Workspace ID"
+                  hint={
+                    !login
+                      ? "Use 2–46 lowercase letters, numbers or hyphens. Keep this ID for sign-in."
+                      : null
+                  }
+                >
+                  <input
+                    autoComplete="username"
+                    required
+                    pattern="[a-z0-9][a-z0-9\-]{1,45}"
+                    maxLength={46}
+                    name="slug"
+                    value={slug}
+                    onChange={(e) => {
+                      setCustom(true);
+                      setSlug(e.target.value.toLowerCase());
+                    }}
+                    placeholder="northstar"
+                  />
+                </Field>
+                <Field
+                  label="Passphrase"
+                  hint={
+                    !login
+                      ? "At least 12 characters. Save it safely. There is no email reset."
+                      : null
+                  }
+                >
+                  <input
+                    type="password"
+                    required
+                    name="password"
+                    minLength={12}
+                    maxLength={256}
+                    autoComplete={login ? "current-password" : "new-password"}
+                  />
+                </Field>
+                {!login && session.setup_required && (
+                  <Field label="Server setup code">
+                    <input
+                      type="password"
+                      autoComplete="off"
+                      required
+                      name="setup_code"
+                    />
+                  </Field>
+                )}
+                {!login && (
+                  <Field label="Who would you like to reach? (optional)">
+                    <input
+                      name="icp"
+                      placeholder="e.g. Independent design studios in Berlin"
+                      maxLength={1000}
+                    />
+                  </Field>
+                )}
+                <Btn
+                  kind="primary large"
+                  type="submit"
+                  disabled={busy}
+                  icon={busy ? LoaderCircle : ArrowRight}
+                >
+                  {login ? "Sign in" : "Create workspace"}
+                </Btn>
+              </form>
+            </>
+          )}
+          {error && (
+            <p role="alert" className="error-note">
+              {error}
+            </p>
+          )}
+          <div className="welcome-help">
+            <a href="/docs/#desktop">Desktop</a>
+            <a href="/docs/#self-hosting">Self-hosting</a>
+            <a href="/docs/">Help center</a>
+          </div>
+        </div>
+      </section>
+    </main>
+  );
+}
+
+function Navigation({ close }: { close?: () => void }) {
+  const { data, route, logout } = useApp();
+  const demo = data.workspace.demo;
+  return (
+    <>
+      <div className="row spread">
+        <a href="#overview" className="r-brand" onClick={close}>
+          <BrandLockup iconSize={17} />
+        </a>
+        {close && (
+          <Btn
+            icon={X}
+            kind="icon muted"
+            aria-label="Close navigation"
+            onClick={close}
+          />
+        )}
+      </div>
+      <nav className="sidenav" aria-label="Workspace">
+        {nav.map((n) => {
+          const badge =
+            n.path === "inbox"
+              ? data.thread.filter((t) => t.status === "Open").length
+              : n.path === "drafts"
+                ? data.draft.filter((d) => !d.approved && !d.thread_id).length
+                : 0;
+          return (
+            <div key={n.path}>
+              {n.group && <div className="navgroup">{n.group}</div>}
+              <a
+                href={"#" + n.path}
+                aria-current={n.path === route ? "page" : undefined}
+                onClick={close}
+              >
+                <n.icon size={17} strokeWidth={1.8} aria-hidden />
+                {n.label}
+                {badge > 0 && <span>{badge}</span>}
+              </a>
+            </div>
+          );
+        })}
+      </nav>
+      <div className="side-bottom">
+        <a href="/docs/" className="r-help" target="_blank" rel="noopener">
+          <BookOpen size={16} />
+          Help center
+        </a>
+        <div className="workspace-id">
+          <div aria-hidden>{data.workspace.settings.name[0].toUpperCase()}</div>
+          <a href="#settings" onClick={close}>
+            <b>{data.workspace.settings.name}</b>
+            <small>{demo ? "Demo workspace" : data.workspace.slug}</small>
+          </a>
+          <Btn
+            kind="muted icon"
+            aria-label={demo ? "Exit demo" : "Sign out"}
+            title={demo ? "Exit demo" : "Sign out"}
+            icon={LogOut}
+            onClick={() => logout()}
+          />
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Shell() {
+  const { data, route, id, sub, notice, busy, logout } = useApp();
+  const [mode, set] = useState("");
+  const entry = nav.find((n) => n.path === route) ?? nav[0];
+  useEffect(() => {
+    const hotkey = (e: KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
+      if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        set("find");
+      }
+    };
+    window.addEventListener("keydown", hotkey);
+    return () => window.removeEventListener("keydown", hotkey);
+  }, []);
+  return (
+    <div className="reach studio" data-wid={data.workspace.id}>
+      <aside className="sidebar">
+        <Navigation />
+      </aside>
+      {mode === "menu" && <MobileNav close={() => set("")} />}
+      {mode === "find" && <Find close={() => set("")} />}
+      <div className="content">
+        <header className="appbar">
+          <Btn
+            icon={Menu}
+            kind="muted icon small-only"
+            aria-label="Open navigation"
+            onClick={() => set("menu")}
+          />
+          <div className="crumbs">
+            <entry.icon size={16} aria-hidden />
+            <span>{entry.label}</span>
+          </div>
+          <div className="row header-tools">
+            <Btn
+              kind="quickfind"
+              icon={Search}
+              aria-label="Search"
+              aria-keyshortcuts="Control+k Meta+k"
+              onClick={() => set("find")}
+            >
+              <span>Search</span>
+              <kbd aria-hidden="true" />
+            </Btn>
+            {data.workspace.demo ? (
+              <>
+                <span
+                  className="demo-flag"
+                  title="Sample data only. External calls and delivery are disabled."
+                >
+                  <span />
+                  Demo
+                </span>
+                <Btn kind="primary compact" onClick={() => logout(true)}>
+                  Create workspace
+                </Btn>
+              </>
+            ) : (
+              <LinkBtn
+                href="#activity"
+                icon={ClipboardList}
+                kind="muted compact"
+              >
+                Jobs
+              </LinkBtn>
+            )}
+          </div>
+          {busy && (
+            <div className="busy-line" role="status" aria-label="Working" />
+          )}
+        </header>
+        <main
+          id="main"
+          tabIndex={-1}
+          className={"surface view-" + entry.path}
+          key={entry.path + "/" + id + (route === "workflows" ? sub : "")}
+        >
+          <entry.view />
+        </main>
+      </div>
+      {notice && (
+        <div
+          role={notice.error ? "alert" : "status"}
+          className={"toast" + (notice.error ? " error" : "")}
+        >
+          {notice.error ? <CircleAlert size={18} /> : <Check size={18} />}
+          {notice.text}
+        </div>
+      )}
+    </div>
+  );
+}
+function MobileNav({ close }: { close: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const el = ref.current!;
+    el.showModal();
+    return () => el.close();
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="sidebar mobile"
+      onCancel={close}
+      aria-label="Workspace navigation"
+    >
+      <Navigation close={close} />
+    </dialog>
+  );
+}
+function Find({ close }: { close: () => void }) {
+  const { data } = useApp(),
+    [q, setQ] = useState("");
+  const all = [
+    ...nav.map((n) => ({ text: n.label, icon: n.icon, href: n.path })),
+    ...data.lead.map((l) => ({
+      text: l.name + " · " + l.domain + " " + l.contact + " " + l.email,
+      icon: Globe,
+      href: "prospects/" + l.id,
+    })),
+    ...data.campaign.map((c) => ({
+      text: c.name,
+      icon: Send,
+      href: "campaigns/" + c.id,
+    })),
+  ];
+  const filtered = all
+    .filter((i) => i.text.toLowerCase().includes(q.trim().toLowerCase()))
+    .slice(0, 12);
+  return (
+    <Modal title="Search workspace" close={close}>
+      <input
+        autoFocus
+        type="search"
+        aria-label="Search pages, contacts and campaigns"
+        placeholder="Page, company, email or campaign"
+        value={q}
+        onChange={(e) => setQ(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" && filtered[0]) {
+            go(filtered[0].href);
+            close();
+          }
+        }}
+      />
+      <div className="finder">
+        {filtered.map((x) => (
+          <a key={x.href} href={"#" + x.href} onClick={close}>
+            <x.icon size={16} />
+            {x.text}
+          </a>
+        ))}
+        {!filtered.length && <p>No matches. Try a company or page name.</p>}
+      </div>
+    </Modal>
+  );
+}

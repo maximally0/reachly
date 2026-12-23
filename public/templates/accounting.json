@@ -1,0 +1,41 @@
+{
+  "name": "Accounting",
+  "query": "Accounting and bookkeeping firms serving small businesses",
+  "tag": "Accounting",
+  "interval": 0,
+  "limit": 5,
+  "min_score": 20,
+  "nodes": [
+    {
+      "op": "discover"
+    },
+    {
+      "op": "research"
+    },
+    {
+      "op": "enrich",
+      "threshold": 80
+    },
+    {
+      "op": "condition",
+      "field": "has_email",
+      "otherwise": 9
+    },
+    {
+      "op": "verify"
+    },
+    {
+      "op": "draft",
+      "text": "Ask about document collection without implying an existing relationship."
+    },
+    {
+      "op": "review"
+    },
+    {
+      "op": "send"
+    },
+    {
+      "op": "analyze"
+    }
+  ]
+}

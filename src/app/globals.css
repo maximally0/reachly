@@ -168,7 +168,7 @@
     font-size: 11px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.45);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .btn {
@@ -189,7 +189,7 @@
   }
 
   .btn-blue {
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
   }
 
@@ -212,7 +212,7 @@
     gap: 8px;
     font-size: 15px;
     font-weight: 500;
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .btn-link:hover {
@@ -264,7 +264,7 @@
     width: 28px;
     height: 28px;
     border-radius: 9px;
-    background: var(--blue);
+    background: #116edb;
     display: grid;
     place-items: center;
     color: #fff;
@@ -291,7 +291,7 @@
     border-radius: 9px;
     font-size: 14.5px;
     font-weight: 500;
-    color: rgba(23, 36, 58, 0.68);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .nav-link:hover {
@@ -323,7 +323,7 @@
     height: 40px;
     padding: 0 20px;
     border-radius: 999px;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
     display: inline-flex;
     align-items: center;
@@ -506,7 +506,7 @@
     width: 26px;
     height: 26px;
     border-radius: 8px;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
     display: grid;
     place-items: center;
@@ -533,21 +533,21 @@
     border-radius: 8px;
     font-size: 12.5px;
     font-weight: 500;
-    color: rgba(23, 36, 58, 0.66);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .dnav svg {
-    color: rgba(23, 36, 58, 0.48);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .dnav.is-active {
     background: #eaf3ff;
-    color: var(--blue);
+    color: var(--blue-deep);
     font-weight: 600;
   }
 
   .dnav.is-active svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .dash-foot {
@@ -585,7 +585,7 @@
     display: block;
     font-style: normal;
     font-size: 10.5px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .dash-main {
@@ -609,12 +609,12 @@
     align-items: center;
     gap: 6px;
     font-size: 12px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
     white-space: nowrap;
   }
 
   .crumb svg {
-    color: rgba(23, 36, 58, 0.28);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .crumb b {
@@ -637,7 +637,7 @@
     padding: 0 9px;
     border-radius: 8px;
     background: #f3f7fc;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
     font-size: 11.5px;
   }
 
@@ -648,7 +648,7 @@
     gap: 6px;
     padding: 0 11px;
     border-radius: 8px;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
     font-size: 11.5px;
     font-weight: 600;
@@ -672,7 +672,7 @@
   .dash-meta {
     margin-top: 4px;
     font-size: 12px;
-    color: rgba(23, 36, 58, 0.55);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .seg {
@@ -691,7 +691,7 @@
     border-radius: 7px;
     font-size: 11.5px;
     font-weight: 500;
-    color: rgba(23, 36, 58, 0.55);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .seg-item.is-on {
@@ -717,7 +717,7 @@
   .stat-label {
     display: block;
     font-size: 11px;
-    color: rgba(23, 36, 58, 0.52);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .stat-value {
@@ -744,7 +744,7 @@
     border-radius: 8px;
     border: 1px solid var(--line);
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .chip b {
@@ -760,7 +760,7 @@
   }
 
   .chip.is-on b {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .table {
@@ -780,7 +780,7 @@
     font-size: 10.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.4);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .trow {
@@ -816,13 +816,13 @@
     place-items: center;
     font-size: 9px;
     font-weight: 600;
-    color: rgba(23, 36, 58, 0.58);
+    color: rgba(23, 36, 58, 0.69);
     flex: 0 0 auto;
   }
 
   .trow.is-sel .init {
     background: #dbeafe;
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .co-name {
@@ -835,7 +835,7 @@
 
   .tcell {
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.55);
+    color: rgba(23, 36, 58, 0.69);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -876,7 +876,7 @@
 
   .stage-cell {
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.46);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .dash-pager {
@@ -887,7 +887,7 @@
     padding: 0 20px;
     border-top: 1px solid var(--line);
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .pager-btns {
@@ -902,7 +902,7 @@
     border: 1px solid var(--line);
     display: grid;
     place-items: center;
-    color: rgba(23, 36, 58, 0.4);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .dash-panel {
@@ -931,13 +931,13 @@
     align-items: center;
     gap: 4px;
     font-size: 12px;
-    color: var(--blue);
+    color: var(--blue-deep);
     font-weight: 500;
   }
 
   .p-meta {
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.55);
+    color: rgba(23, 36, 58, 0.69);
     line-height: 1.5;
   }
 
@@ -952,7 +952,7 @@
     font-size: 10.5px;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .p-facts li {
@@ -975,7 +975,7 @@
 
   .p-sub {
     font-size: 11px;
-    color: rgba(23, 36, 58, 0.52);
+    color: rgba(23, 36, 58, 0.69);
     margin-top: 2px;
   }
 
@@ -990,7 +990,7 @@
     gap: 8px;
     padding: 5px 0;
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.62);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .p-check b {
@@ -1012,7 +1012,7 @@
   .p-btn {
     height: 34px;
     border-radius: 10px;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
     font-size: 12px;
     font-weight: 600;
@@ -1035,7 +1035,7 @@
   .intro-copy {
     font-size: 18px;
     line-height: 28px;
-    color: rgba(23, 36, 58, 0.68);
+    color: rgba(23, 36, 58, 0.69);
     margin: 0;
     max-width: 560px;
   }
@@ -1081,11 +1081,11 @@
     border-radius: 8px;
     background: #fff;
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .q-tag svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .q-action {
@@ -1094,7 +1094,7 @@
     gap: 6px;
     font-size: 12.5px;
     font-weight: 600;
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .excerpt-fields {
@@ -1119,7 +1119,7 @@
     font-size: 10px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .f-value {
@@ -1135,7 +1135,7 @@
   .f-field.is-count .f-value {
     font-family: var(--mono);
     font-size: 17px;
-    color: var(--blue);
+    color: var(--blue-deep);
     letter-spacing: -0.02em;
   }
 
@@ -1204,7 +1204,7 @@
 
   .card-a {
     grid-column: span 7;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
   }
 
@@ -1220,7 +1220,7 @@
 
   .card-d {
     grid-column: span 5;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
   }
 
@@ -1257,12 +1257,12 @@
     border-radius: 12px;
     padding: 11px 12px;
     font-size: 12px;
-    color: rgba(23, 36, 58, 0.68);
+    color: rgba(23, 36, 58, 0.69);
     line-height: 1.45;
   }
 
   .icp-query svg {
-    color: rgba(23, 36, 58, 0.36);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .icp-query em {
@@ -1271,7 +1271,7 @@
     font-size: 11.5px;
     font-weight: 600;
     color: #fff;
-    background: var(--blue);
+    background: #116edb;
     border-radius: 7px;
     padding: 5px 9px;
     white-space: nowrap;
@@ -1306,7 +1306,7 @@
 
   .r-meta {
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
     white-space: nowrap;
   }
 
@@ -1322,7 +1322,7 @@
     align-items: center;
     gap: 6px;
     font-size: 10.5px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
     padding: 7px 0;
     border-top: 1px solid var(--line);
     overflow: hidden;
@@ -1335,7 +1335,7 @@
   }
 
   .src-list svg {
-    color: rgba(23, 36, 58, 0.38);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .fact {
@@ -1353,7 +1353,7 @@
     font-size: 9.5px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.4);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .fact b {
@@ -1387,7 +1387,7 @@
     font-size: 10px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
     width: 52px;
     flex: 0 0 auto;
   }
@@ -1417,7 +1417,7 @@
   }
 
   .prov svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .mail-body {
@@ -1445,7 +1445,7 @@
     border-radius: 7px;
     background: #f3f7fc;
     font-size: 10.5px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .check-list li {
@@ -1470,17 +1470,17 @@
   }
 
   .check-list svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .check-list svg.neg {
-    color: rgba(23, 36, 58, 0.34);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .check-list em {
     font-style: normal;
     font-size: 11px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .check-result {
@@ -1505,7 +1505,7 @@
     margin-left: auto;
     font-size: 11.5px;
     font-weight: 600;
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .e-copy {
@@ -1531,7 +1531,7 @@
     font-size: 10px;
     letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.4);
+    color: rgba(23, 36, 58, 0.69);
     padding-bottom: 10px;
     border-bottom: 1px solid var(--line);
   }
@@ -1552,7 +1552,7 @@
 
   .camp-acct {
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.55);
+    color: rgba(23, 36, 58, 0.69);
     min-width: 0;
     white-space: nowrap;
     overflow: hidden;
@@ -1569,7 +1569,7 @@
   .camp-head .camp-num {
     font-family: var(--mono);
     font-size: 10px;
-    color: rgba(23, 36, 58, 0.4);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .conn-list {
@@ -1601,12 +1601,12 @@
     background: #f3f7fc;
     display: grid;
     place-items: center;
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .conn-name {
     font-size: 12.5px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
     white-space: nowrap;
   }
 
@@ -1618,6 +1618,7 @@
 
   /* ---------- workflow ---------- */
   .workflow {
+    --blue: #1168cf;
     background: var(--blue);
     color: #fff;
     padding: 96px 0 104px;
@@ -1632,7 +1633,7 @@
   .wf-lede {
     font-size: 18px;
     line-height: 28px;
-    color: rgba(255, 255, 255, 0.82);
+    color: #fff;
     margin: 20px 0 0;
     max-width: 560px;
   }
@@ -1674,7 +1675,7 @@
     border: 1px solid rgba(255, 255, 255, 0.36);
     display: grid;
     place-items: center;
-    background: var(--blue);
+    background: #116edb;
     color: #fff;
     position: relative;
     z-index: 1;
@@ -1691,7 +1692,7 @@
   .stage.is-on .stage-ic {
     background: #fff;
     border-color: #fff;
-    color: var(--blue);
+    color: var(--blue-deep);
     box-shadow: 0 0 0 7px rgba(255, 255, 255, 0.14);
   }
 
@@ -1706,7 +1707,7 @@
     margin-top: 4px;
     font-family: var(--mono);
     font-size: 12px;
-    color: rgba(255, 255, 255, 0.6);
+    color: #fff;
   }
 
   .wf-panel {
@@ -1734,7 +1735,7 @@
     font-size: 10.5px;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.45);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .wf-model {
@@ -1758,7 +1759,7 @@
   }
 
   .model-current svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   .model-alts {
@@ -1773,7 +1774,7 @@
     border-radius: 7px;
     background: rgba(255, 255, 255, 0.62);
     font-size: 11px;
-    color: rgba(23, 36, 58, 0.6);
+    color: rgba(23, 36, 58, 0.69);
     display: inline-flex;
     align-items: center;
   }
@@ -1844,7 +1845,7 @@
     padding-top: 9px;
     border-top: 1px solid var(--line);
     font-size: 11.5px;
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
     display: flex;
     justify-content: space-between;
     gap: 8px;
@@ -1898,13 +1899,13 @@
 
   .int-cat {
     font-size: 12px;
-    color: rgba(23, 36, 58, 0.52);
+    color: rgba(23, 36, 58, 0.69);
     margin-top: 2px;
   }
 
   .int-link {
     font-size: 12px;
-    color: var(--blue);
+    color: var(--blue-deep);
     font-weight: 500;
     white-space: nowrap;
   }
@@ -1964,7 +1965,7 @@
     font-size: 10.5px;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
     margin: 0;
   }
 
@@ -2007,7 +2008,7 @@
     font-size: 10.5px;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
     padding-bottom: 12px;
     border-bottom: 1px solid rgba(23, 36, 58, 0.18);
   }
@@ -2028,17 +2029,17 @@
   }
 
   .ledger-paid {
-    color: rgba(23, 36, 58, 0.66);
+    color: rgba(23, 36, 58, 0.69);
     font-size: 15px;
   }
 
   .ledger-basis {
-    color: rgba(23, 36, 58, 0.66);
+    color: rgba(23, 36, 58, 0.69);
     font-size: 15px;
   }
 
   .ledger-basis.is-free {
-    color: var(--blue);
+    color: var(--blue-deep);
     font-weight: 500;
   }
 
@@ -2075,7 +2076,7 @@
   }
 
   .included-list svg {
-    color: var(--blue);
+    color: var(--blue-deep);
   }
 
   /* ---------- closing ---------- */
@@ -2151,7 +2152,7 @@
   }
 
   .faq-q svg {
-    color: rgba(23, 36, 58, 0.5);
+    color: rgba(23, 36, 58, 0.69);
     flex: 0 0 auto;
   }
 
@@ -2197,7 +2198,7 @@
   .f-note {
     font-size: 15px;
     line-height: 24px;
-    color: rgba(23, 36, 58, 0.66);
+    color: rgba(23, 36, 58, 0.69);
     margin: 0;
     max-width: 320px;
   }
@@ -2207,7 +2208,7 @@
     font-size: 10.5px;
     letter-spacing: 0.07em;
     text-transform: uppercase;
-    color: rgba(23, 36, 58, 0.42);
+    color: rgba(23, 36, 58, 0.69);
     margin: 0 0 12px;
   }
 
@@ -2229,7 +2230,7 @@
   .f-copy {
     padding: 0 0 8px;
     font-size: 12px;
-    color: rgba(23, 36, 58, 0.58);
+    color: rgba(23, 36, 58, 0.69);
   }
 
   .wordmark-zone {
@@ -2838,6 +2839,7 @@
   }
 
   @media (prefers-reduced-motion: reduce) {
+    [data-reveal] {opacity: 1 !important;transform: none !important;}
     html {
       scroll-behavior: auto;
     }
@@ -2856,3 +2858,10 @@
     }
   }
 }
+.feature-caption {
+  margin: 14px 0 0;
+  color: #4b5c74;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.feature-caption a { color: #0756af; text-decoration: underline; text-underline-offset: 3px; }

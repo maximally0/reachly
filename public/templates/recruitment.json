@@ -1,0 +1,46 @@
+{
+  "name": "Recruitment",
+  "query": "Recruitment agencies hiring for engineering teams",
+  "tag": "Recruitment",
+  "interval": 0,
+  "limit": 5,
+  "min_score": 20,
+  "nodes": [
+    {
+      "op": "discover"
+    },
+    {
+      "op": "research"
+    },
+    {
+      "op": "condition",
+      "field": "signal",
+      "otherwise": 10
+    },
+    {
+      "op": "enrich",
+      "threshold": 80
+    },
+    {
+      "op": "condition",
+      "field": "has_email",
+      "otherwise": 10
+    },
+    {
+      "op": "verify"
+    },
+    {
+      "op": "draft",
+      "text": "Ask about the publicly listed hiring role. Do not assume headcount."
+    },
+    {
+      "op": "review"
+    },
+    {
+      "op": "send"
+    },
+    {
+      "op": "analyze"
+    }
+  ]
+}

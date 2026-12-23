@@ -1,7 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import { Reveal } from "@/components/motion/reveal";
 import { deploymentSpec } from "@/lib/data";
-import { githubHref, setupHref } from "@/lib/site";
+import { githubHref } from "@/lib/site";
 
 export function SelfHosting() {
   return (
@@ -15,14 +15,14 @@ export function SelfHosting() {
               Your rules.
             </h2>
             <p className="sh-copy">
-              Reachly is MIT-licensed and self-hosted. The application, its
-              database and every connected account run on infrastructure you
-              control. Fork it, extend it, or run it unchanged.
+              Run Reachly on your computer or a server you control. You choose
+              where the database lives and which services receive each request.
+              The platform code is MIT-licensed.
             </p>
             <div className="sh-actions">
               <a
                 className="btn btn-blue"
-                href={setupHref}
+                href="/docs/#self-hosting"
                 target="_blank"
                 rel="noreferrer noopener"
               >
@@ -35,7 +35,7 @@ export function SelfHosting() {
                 target="_blank"
                 rel="noreferrer noopener"
               >
-                View source on GitHub ↗
+                Project on GitHub ↗
               </a>
             </div>
           </Reveal>

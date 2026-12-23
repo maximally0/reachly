@@ -1,10 +1,15 @@
 import { Reveal } from "@/components/motion/reveal";
 import { aiProviders, sendingProviders } from "@/lib/data";
-import { setupHref } from "@/lib/site";
 
 type Provider = { name: string; category: string };
 
-function ProviderList({ heading, providers }: { heading: string; providers: Provider[] }) {
+function ProviderList({
+  heading,
+  providers,
+}: {
+  heading: string;
+  providers: Provider[];
+}) {
   return (
     <div>
       <h3 className="int-group-label">{heading}</h3>
@@ -16,7 +21,8 @@ function ProviderList({ heading, providers }: { heading: string; providers: Prov
           </div>
           <a
             className="int-link"
-            href={setupHref}
+            aria-label={"Setup guide for " + provider.name}
+            href={heading === "AI models" ? "/docs/#ai" : "/docs/#sending"}
             target="_blank"
             rel="noreferrer noopener"
           >
@@ -35,14 +41,17 @@ export function Integrations() {
         <Reveal>
           <h2 className="h2-sm">Models and inboxes you already use.</h2>
           <p className="int-lede">
-            Connect your own providers and sending accounts. Keys stay in your
-            environment.
+            Bring your own keys and mailboxes. Reachly encrypts saved
+            credentials and uses them with the providers you choose.
           </p>
         </Reveal>
 
         <Reveal className="int-grid" delay={0.1}>
           <ProviderList heading="AI models" providers={aiProviders} />
-          <ProviderList heading="Sending accounts" providers={sendingProviders} />
+          <ProviderList
+            heading="Sending accounts"
+            providers={sendingProviders}
+          />
         </Reveal>
       </div>
     </section>

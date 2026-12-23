@@ -33,7 +33,7 @@ export function Workflow() {
       <div className="wrap">
         <Reveal>
           <h2 className="h2">The outbound workflow.</h2>
-          <p className="wf-lede">Six stages, one record, no exports.</p>
+          <p className="wf-lede">Six stages, one record. Explore a sample campaign.</p>
         </Reveal>
 
         <div

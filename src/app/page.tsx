@@ -1,3 +1,4 @@
+import { MotionProvider } from "@/components/motion/motion-provider";
 import Image from "next/image";
 import { Faq } from "@/components/faq";
 import { Features } from "@/components/features";
@@ -12,7 +13,7 @@ import { Workflow } from "@/components/workflow";
 
 export default function HomePage() {
   return (
-    <>
+    <MotionProvider>
       <SiteNav />
       <main id="main">
         <Hero />
@@ -37,6 +38,6 @@ export default function HomePage() {
           <SiteFooter />
         </div>
       </main>
-    </>
+    </MotionProvider>
   );
 }

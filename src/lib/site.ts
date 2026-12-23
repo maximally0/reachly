@@ -1,16 +1,13 @@
 export type NavLink = { label: string; href: string };
 
-/**
- * Destination for every "Get started" action. Reachly is self-hosted, so the
- * real entry point is the setup documentation in the repository.
- */
-export const setupHref = "https://github.com/reachly#readme";
-export const githubHref = "https://github.com/reachly";
-export const licenseHref = "https://github.com/reachly/blob/main/LICENSE";
-export const issuesHref = "https://github.com/reachly/issues";
+/** Ship working same-origin destinations with the app and desktop export. */
+export const setupHref = "/docs/#quick-start";
+export const githubHref = "https://github.com/maximally0/reachly-landing";
+export const licenseHref = "/docs/#license";
+export const issuesHref =
+  "https://github.com/maximally0/reachly-landing/issues";
 
-/** "Get started" points at the pricing / infrastructure section on this page. */
-export const primaryCtaHref = "#pricing";
+export const primaryCtaHref = "/app/";
 
 export const navLinks: NavLink[] = [
   { label: "Product", href: "#product" },
@@ -28,9 +25,10 @@ export const footerProductLinks: NavLink[] = [
 ];
 
 export const footerResourceLinks: NavLink[] = [
-  { label: "Documentation", href: setupHref },
+  { label: "Documentation", href: "/docs/" },
+  { label: "Workflow gallery", href: "/gallery/" },
   { label: "GitHub", href: githubHref },
-  { label: "MIT license", href: licenseHref },
+  { label: "License & credits", href: licenseHref },
   { label: "Issues", href: issuesHref },
 ];
 
@@ -39,6 +37,6 @@ export const site = {
   tagline: "Your outbound engine.",
   description:
     "Reachly is an open-source, self-hosted AI outbound engine. Find prospects, research companies, verify contacts and launch personalized outreach from one application you run yourself.",
-  footerNote: "Open-source AI outbound engine. Self-hosted, MIT licensed.",
-  copyright: "© 2026 Reachly · MIT license",
+  footerNote: "Self-hosted AI outbound engine. Run it on your own terms.",
+  copyright: "© 2026 Reachly · MIT platform code",
 };

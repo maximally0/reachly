@@ -22,6 +22,7 @@ export function Features() {
       <div className="wrap">
         <Reveal>
           <h2 className="h2-sm">Built as one workflow.</h2>
+          <p className="feature-caption">An illustrated tour with sample records. <a href="/app/">Try it in the demo</a></p>
         </Reveal>
 
         <div className="cards">
@@ -56,8 +57,7 @@ export function Features() {
           <Reveal className="card card-b" delay={0.06}>
             <h3 className="card-h card-h-sm">Know who you&apos;re reaching.</h3>
             <p className="card-p">
-              Every prospect arrives with the pages Reachly read and the facts it
-              extracted, so you know who you are contacting before you write.
+              Open the pages Reachly read and review extracted facts before you write.
             </p>
             <div className="card-inset research-inset" aria-hidden="true">
               <div>
@@ -119,7 +119,7 @@ export function Features() {
               <div className="mail-foot">
                 <span className="tag-soft">
                   <Repeat size={11} aria-hidden="true" />
-                  Spintax on
+                  Review required
                 </span>
                 <span className="tag-soft">Draft</span>
               </div>
@@ -131,8 +131,8 @@ export function Features() {
             <h3 className="card-h card-h-sm white-h">Verify before you send.</h3>
             <div className="card-inset" aria-hidden="true">
               <p className="inset-p">
-                Syntax, disposable domains, MX records and an SMTP attempt.
-                Results are reported as confirmed, invalid or uncertain.
+                Syntax, disposable domains, MX records and optional mailbox checks.
+                See what was confirmed, risky, invalid or inconclusive.
               </p>
               <ul className="check-list">
                 {verificationSteps.map((step) => (
