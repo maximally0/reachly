@@ -20,4 +20,5 @@
 - Use an OS file lock per desktop data directory. The operating system releases it even after a crash. The existence of an empty lock file never blocks starting Reachly.
 - Base the fast refresh cadence on the server's queue timestamps. A direct inbox sync can otherwise appear to do nothing when the local device clock is behind the installation. Use the job's updated time for delayed retries. Exports omit the transient snapshot time.
 - Keep the preview on a separate Compose project and volume. Bind the web service to loopback and disable restart on Docker startup for this local evaluation. The normal deployment configuration remains available.
+- Retain ESLint 10 despite three upstream plugin range warnings. [ESLint lists version 9 as end of life](https://eslint.org/version-support/). Keep the locked packages, preserve the diagnostic output for inspection and report installation failures in full. No dependency resolver flags have been weakened.
 - Assemble the offline release guide from local images and relative links. Use a clean Git revision for the source and launch archives. Include hashes for file integrity and leave signing to an authorized release host.

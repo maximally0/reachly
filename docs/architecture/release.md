@@ -40,6 +40,8 @@ Use Node 22 with npm and [uv](https://docs.astral.sh/uv/). The project selects P
 uv run --locked python scripts/start.py
 ```
 
+On a fresh installation the launcher announces the package download, then the build. npm can report that three Next lint plugins list ESLint 9 as the latest supported peer. Reachly retains [the supported ESLint release line](https://eslint.org/version-support/). When these are the only warnings and installation succeeds, read the full output in `.cache/npm-peer-warnings.log`. Other warnings and failures remain in the terminal.
+
 To run alongside the Docker preview, append `--port 7790` and open [the separate source instance](http://127.0.0.1:7790/app/). To reuse an unchanged local export, append `--reuse-build`. Stop with Ctrl+C. Rebuild and restart the engine after changing the website. The server derives the inline script policy from the files in `out/` at startup.
 
 ## Check a change

@@ -6,7 +6,7 @@ Local preview built on 23 December 2026 UTC. The Windows host used local dates s
 
 | Surface | Observed result | What it establishes |
 | --- | --- | --- |
-| Engine | **420 passed**, 1 opt-in test skipped, **86%** engine statement coverage | Default suite on Python 3.13.3. The skipped model check passed separately with the real local runtime. |
+| Engine | **424 passed**, 1 opt-in test skipped, **86%** engine statement coverage | Default suite on Python 3.13.3. The skipped model check passed separately with the real local runtime. |
 | PostgreSQL | **23 passed** | The same workspace suite in isolated schemas on a disposable PostgreSQL 17 Alpine server. These repeat checks from the main suite. |
 | Production web UI | **19 passed** | Playwright control of Chrome, a production export and a private HTTP server with temporary records. No browser server exceptions in the final log. |
 | Responsive review | **92 captures** | 23 rendered states at 1440, 768, 390 and 320 CSS pixels on the final Docker preview. No console errors, document overflow or unexpected horizontal clipping detected by the inspection script. |
@@ -77,5 +77,7 @@ A separate synthetic batch of 1,000 companies with unique addresses took 7.04 se
 | A dependency audit flagged a build-only imaging package | Removed the dependency and used the existing icon pipeline. Checked lockfiles, notices and both audits again. |
 
 ### Build notes
+
+The source installer encountered npm peer range warnings for eslint-plugin-import, eslint-plugin-jsx-a11y and eslint-plugin-react with ESLint 10. The locked installation, lint and production build passed. The [launcher tests](tests/test_bootstrap.py) check the diagnostic log, mixed warnings, unknown packages and actual installation failure handling.
 
 The installed FastAPI test client emits an upstream Starlette deprecation warning about its httpx transport. This affects test tooling. PyInstaller reported two unavailable pycparser table modules during Windows analysis. The built executables started successfully and passed the native interaction checks. No code-signing, accessibility certification, hosted-provider acceptance or independent penetration test is implied.
