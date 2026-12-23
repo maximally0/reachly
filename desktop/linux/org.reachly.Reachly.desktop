@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Reachly
+GenericName=Outbound workspace
+Comment=Research prospects, review drafts and manage outreach
+Exec=/opt/reachly/Reachly
+TryExec=/opt/reachly/Reachly
+Icon=org.reachly.Reachly
+Terminal=false
+Categories=Office;Network;
+Keywords=Prospects;Campaigns;CRM;

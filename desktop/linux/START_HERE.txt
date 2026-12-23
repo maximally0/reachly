@@ -1,0 +1,24 @@
+Reachly for Linux · Unsigned preview for Debian 13 on x86-64
+
+If you installed the .deb, open Reachly from your applications menu.
+If you downloaded the tar archive, extract the entire Reachly folder to
+a private directory under your home folder and open the Reachly executable.
+Leave _internal next to it. Run only as your usual desktop user.
+
+The included Python runtime serves the bundled interface over loopback.
+GTK 3 and WebKitGTK 4.1 come from Debian. The .deb declares the dependencies.
+For a tar install, see LINUX_RUNTIME.txt. Never disable WebKit sandboxing.
+
+Try the demo to explore fictional accounts and simulated messages. Create
+a separate workspace for real data. Keep your workspace ID and passphrase
+in a password manager. There is no hosted passphrase recovery service.
+
+Closing the window stops the worker. When you reopen Reachly, queued work can
+resume. Pause campaigns before closing if you want them to remain paused.
+
+Your data lives in $XDG_DATA_HOME/reachly or ~/.local/share/reachly.
+With Reachly closed, back up the database and vault.key separately to
+protected storage. Keep both. The database alone cannot unlock your credentials.
+
+Check the package origin and checksum before installing. See LICENSE,
+THIRD_PARTY_NOTICES.txt and the licenses folder for licensing details.
