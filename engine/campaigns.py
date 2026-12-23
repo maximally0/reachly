@@ -11,6 +11,7 @@ from fastapi import APIRouter, Request
 from fastapi.responses import HTMLResponse
 from pydantic import Field, field_validator
 
+from . import preferences
 from .auth import Input, authorized, client, throttle
 from .crm import canonical, check_copy, signature
 from .settings import safe_timezone
@@ -280,7 +281,7 @@ def add_suppression(body: Suppression, request: Request):
 
 @router.get("/unsubscribe/{token}", response_class=HTMLResponse)
 def optout_form(token: str):
-    return '<!doctype html><html lang="en"><title>Unsubscribe</title><meta name="viewport" content="width=device-width"><main><h1>Stop future outreach</h1><form method="post"><button>Unsubscribe this address</button></form></main></html>'
+    return preferences.page("review")
 
 
 @router.post("/unsubscribe/{token}", response_class=HTMLResponse)
@@ -288,9 +289,10 @@ def optout(token: str, request: Request):
     throttle("optout-" + client(request), 120)
     with transaction() as con:
         row = con.one("SELECT wid,email FROM optouts WHERE digest=?", (digest(token),))
-        require(row, "This link is no longer active.", 404)
+        if not row:
+            return preferences.page("missing")
         suppress(Space(con, row["wid"]), row["email"], "Unsubscribe link")
-    return '<!doctype html><html lang="en"><title>Unsubscribed</title><main><h1>You’re unsubscribed.</h1><p>No further campaigns will be sent to this address from this workspace.</p></main></html>'
+    return preferences.page("done")
 
 
 def unsubscribe_link(s, email):

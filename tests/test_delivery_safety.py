@@ -600,3 +600,22 @@ def test_skipped_mime_needs_review_before_followups_even_after_a_clean_sync(lab,
     lab.at += 60
     lab.run("send", status="failed")
     assert len(lab.handoffs) == 1
+
+
+def test_recipient_page_has_no_address_scripts_or_token(lab):
+    lab.campaign()
+    lab.run("send")
+    event = lab.handoffs[0]
+    link = event["link"]
+    before = lab.client.get(link)
+    assert 'method="post"' in before.text and before.status_code == 200
+    assert "style-src 'sha256-" in before.headers["content-security-policy"]
+    assert "noindex" in before.headers["x-robots-tag"]
+    done = lab.client.post(link, data={"List-Unsubscribe": "One-Click"})
+    assert done.status_code == 200 and "unsubscribed" in done.text
+    for response in (before, done):
+        assert event["to"] not in response.text and link.split("/")[-1] not in response.text
+        assert "<script" not in response.text and "<img" not in response.text
+        assert response.headers["cache-control"] == "no-store"
+        assert response.headers["referrer-policy"] == "no-referrer"
+    assert lab.client.post(link + "-invalid").status_code == 404

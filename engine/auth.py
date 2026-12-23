@@ -15,6 +15,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, ConfigDict, Field
 
 from .assets import STATIC_CSP
+from .preferences import POLICY as PREFERENCES_CSP
 from .store import Problem, Space, digest, dump, now, public_origin, remote, require, transaction, uid
 
 router = APIRouter(prefix="/api")
@@ -103,6 +104,8 @@ async def boundary(request: Request, call_next):
         response.headers["Content-Security-Policy"] = (
             "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"
         )
+    if path.startswith("/unsubscribe/"):
+        response.headers["Content-Security-Policy"] = PREFERENCES_CSP
     if remote():
         response.headers["Strict-Transport-Security"] = "max-age=31536000"
     return response

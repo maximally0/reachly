@@ -192,3 +192,38 @@ test("multilingual and unbroken company names keep reading direction and narrow 
   await expect(p.getByRole("dialog")).toContainText(name);
   await audit(p, "narrow-report");
 });
+test("recipient can review and submit an opt-out without JavaScript or external assets", async ({
+  browser,
+}) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: { width: 390, height: 844 },
+  });
+  const p = await context.newPage();
+  const network: string[] = [];
+  const policy: string[] = [];
+  p.on("request", (req) => {
+    if (req.resourceType() !== "document") network.push(req.resourceType());
+  });
+  p.on("console", (msg) => {
+    if (msg.text().includes("Content Security Policy")) policy.push(msg.type());
+  });
+  const response = await p.goto(
+    "http://127.0.0.1:7797/unsubscribe/fictional-link",
+  );
+  expect(response?.headers()["cache-control"]).toBe("no-store");
+  expect(response?.headers()["referrer-policy"]).toBe("no-referrer");
+  await p.screenshot({ path: ".cache/private-checks/preferences-390.png" });
+  const action = p.getByRole("button", { name: "Unsubscribe this address" });
+  await p.keyboard.press("Tab");
+  await expect(action).toBeFocused();
+  await p.keyboard.press("Enter");
+  await expect(
+    p.getByRole("heading", { name: "This link is unavailable" }),
+  ).toBeVisible();
+  expect(await p.locator("body").textContent()).not.toContain("fictional-link");
+  await p.screenshot({ path: ".cache/private-checks/missing-link-390.png" });
+  expect(network).toEqual([]);
+  expect(policy).toEqual([]);
+  await context.close();
+});
