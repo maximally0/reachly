@@ -39,3 +39,19 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+# Local runtime and build products
+/.cache/
+/.venv/
+/.ruff_cache/
+/.pytest_cache/
+__pycache__/
+*.pyc
+/*.spec
+*.sqlite*
+*.db
+/data/
+/dist/
+/release/
+/test-results/
+/playwright-report/
+*.egg-info/
