@@ -23,7 +23,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-desktop = ["pyinstaller>=6.19,<7", "pywebview>=6,<7", "pillow>=12"]
+desktop = ["pyinstaller>=6.19,<7", "pywebview>=6,<7"]
 postgres = [
     "psycopg[binary]>=3.2,<4",
 ]

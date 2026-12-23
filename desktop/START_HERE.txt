@@ -1,0 +1,12 @@
+Reachly · Local preview 0.2.0
+
+Windows: Extract the entire ZIP into a folder. Open Reachly.exe. Keep the _internal folder beside it. The Microsoft Edge WebView2 runtime must be present.
+Linux: Extract the package and open Reachly. The GTK 3 WebKit runtime must be present.
+
+Choose Explore the demo for fictional data and simulated delivery. Create a workspace to use your own data. Save your workspace ID and passphrase in a password manager. The application does not include a hosted recovery service.
+
+Closing the window stops the worker. On reopening, eligible queued work may resume. Pause live campaigns before closing if you want them to stay paused.
+
+Windows data lives in %LOCALAPPDATA%\Reachly\Data. Linux uses $XDG_DATA_HOME/reachly or ~/.local/share/reachly. On macOS use ~/Library/Application Support/Reachly. With Reachly closed, back up the database and vault key to protected storage. Protect the key separately.
+
+The app is an unsigned preview. Check the release checksum and origin. See LICENSE and THIRD_PARTY_NOTICES.txt for terms.
