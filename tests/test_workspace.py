@@ -523,3 +523,53 @@ def test_saving_placeholder_is_allowed_but_approval_requires_real_text(client):
     assert call(client, route, {**payload, "body": "Could I share a checklist? [O-1]"}, "put")[
         "approved"
     ]
+
+
+def test_csv_joins_by_domain_and_email_keep_original_contact(client):
+    call(client, "register", {**LOGIN, "name": "Directory"})
+    original = call(
+        client,
+        "leads",
+        {
+            "name": "Maple",
+            "domain": "maple.example",
+            "email": "first@maple.example",
+            "basis": "Fictional record",
+            "tags": ["Clients"],
+        },
+    )["lead"]
+    result = call(
+        client,
+        "import",
+        {
+            "csv": "COMPANY,domain,email,tags,basis\n"
+            "Alias,other.example,FIRST@maple.example,January,New claim\n"
+            "Duplicate,WWW.MAPLE.EXAMPLE,second@maple.example,May,New claim\n"
+            "New company,solo.example,new@solo.example,North,\n"
+            "Alias 2,second.example,NEW@solo.example,East,\n"
+            "Alias 3,third.example,new@solo.example,South,\n"
+        },
+    )
+    assert result == {"added": 1, "duplicates": 4}
+    saved = {r["domain"]: r for r in state(client)["lead"]}
+    assert len(saved) == 2
+    assert saved["solo.example"]["tags"] == ["North", "East", "South"]
+    assert saved["maple.example"]["tags"] == ["Clients", "January", "May"]
+    assert all(saved["maple.example"][k] == original[k] for k in ("id", "name", "email", "basis"))
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "name,domain,Name\nOne,first.example,Unexpected",
+        "name,domain,company\nOne,first.example,Ambiguous",
+        "name,domain\nGood,good.example\nUnexpected,second.example,third",
+        "name,domain,email\nGood,good.example,\nShort,short.example",
+        'name,domain\nGood,good.example\n"Missing quote,no.example',
+    ],
+)
+def test_ambiguous_csv_rolls_back(client, text):
+    call(client, "register", {**LOGIN, "name": "North"})
+    response = client.post("/api/import", json={"csv": text})
+    assert response.status_code == 400
+    assert not state(client)["lead"]

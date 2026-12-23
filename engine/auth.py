@@ -254,9 +254,9 @@ def register(body: Registration, request: Request, response: Response):
         "Check your setup code.",
         403,
     )
+    require(body.name.strip() and body.password.strip(), "Choose a workspace name and passphrase.")
     require(
-        body.name.strip() and body.password.strip() and not body.slug.startswith("sample-"),
-        "Choose a workspace name, ID and passphrase.",
+        not body.slug.startswith("sample-"), "Choose a workspace ID that does not start with sample-."
     )
     hashed = hasher.hash(body.password)
     with transaction() as con:

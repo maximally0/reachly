@@ -83,11 +83,14 @@ class Lead(Input):
         return canonical(v)
 
 
-def create_lead(s: Space, entry: Lead, **extra):
+def create_lead(s: Space, entry: Lead, *, email_index: dict[str, str] | None = None, **extra):
     fields = entry.model_dump()
     old = s.find("lead", entry.domain)
     if not old and entry.email:
-        old = next((r for r in s.all("lead") if r["email"] == entry.email), None)
+        if email_index is None:
+            old = next((r for r in s.all("lead") if r["email"] == entry.email), None)
+        elif saved_id := email_index.get(entry.email):
+            old = s.get("lead", saved_id)
     if old:
         tags = list(dict.fromkeys(old["tags"] + entry.tags))
         if tags != old["tags"]:
@@ -106,7 +109,10 @@ def create_lead(s: Space, entry: Lead, **extra):
         **fields,
         **extra,
     }
-    return s.save("lead", row, entry.domain), True
+    saved = s.save("lead", row, entry.domain)
+    if email_index is not None and entry.email:
+        email_index[entry.email] = saved["id"]
+    return saved, True
 
 
 def unapprove(s, lead_id):
@@ -173,29 +179,27 @@ class ImportRows(Input):
 
 @router.post("/import")
 def import_csv(body: ImportRows, request: Request):
-    data = csv.DictReader(io.StringIO(body.csv.lstrip("\ufeff")))
-    require(data.fieldnames, "Add a header row with name and domain.")
-    labels = [x.strip().lower() for x in data.fieldnames]
-    require(
-        "domain" in labels and ("name" in labels or "company" in labels),
-        "Include name and domain columns.",
-    )
+    data = csv.DictReader(io.StringIO(body.csv.lstrip("\ufeff")), strict=True)
     rows = []
     try:
+        require(data.fieldnames, "Add a header row with name and domain.")
+        labels = [x.strip().lower() for x in data.fieldnames]
+        labels = ["name" if x == "company" else x for x in labels]
+        require("domain" in labels and "name" in labels, "Include name and domain columns.")
+        require(all(labels) and len(labels) == len(set(labels)), "Use distinct, non-empty column names.")
         for i, row in enumerate(data, 2):
             require(i <= 1001, "Import up to 1,000 companies at a time.")
-            obj = {
-                k: (v or "").strip()
-                for k, v in zip(labels, row.values())
-                if k in Lead.model_fields or k == "company"
-            }
-            if "company" in obj:
-                obj["name"] = obj.pop("company")
+            require(
+                None not in row and None not in row.values(),
+                f"Check the column count on row {i}. Nothing was imported.",
+            )
+            obj = {k: v.strip() for k, v in zip(labels, row.values()) if k in Lead.model_fields}
             if not obj.get("employees"):
                 obj.pop("employees", None)
             for key in ("services", "tags"):
-                obj[key] = obj.get(key, "").split("|")
-            obj["tags"].append(body.tag)
+                obj[key] = [x.strip() for x in obj.get(key, "").split("|") if x.strip()]
+            if body.tag and body.tag not in obj["tags"]:
+                obj["tags"].append(body.tag)
             if not obj.get("source"):
                 obj["source"] = "CSV import"
             rows.append(Lead.model_validate(obj))
@@ -204,7 +208,14 @@ def import_csv(body: ImportRows, request: Request):
         raise Problem(f"Check {reason} on row {len(rows) + 2}. Nothing was imported.") from None
     require(rows, "The file has a header but no prospects.")
     with authorized(request) as s:
-        n = sum(create_lead(s, r)[1] for r in rows)
+        # Stable for this write transaction. Keep only IDs and fetch the current
+        # row on a hit, so repeated addresses accumulate tags within this file.
+        by_email = (
+            {r["email"]: r["id"] for r in s.all("lead") if r["email"]}
+            if any(row.email for row in rows)
+            else {}
+        )
+        n = sum(create_lead(s, r, email_index=by_email)[1] for r in rows)
         s.audit("Imported CSV", f"{n} added, {len(rows) - n} duplicates")
         return {"added": n, "duplicates": len(rows) - n}
 

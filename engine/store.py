@@ -97,11 +97,11 @@ def remote() -> bool:
     return public_origin().startswith("https://")
 
 
-def key() -> bytes:
+def key(*, create: bool = False) -> bytes:
     if supplied := os.environ.get("REACHLY_KEY"):
         return supplied.encode()
     file = home() / "vault.key"
-    if not file.exists():
+    if create and not file.exists():
         try:
             fd = os.open(file, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600)
             with os.fdopen(fd, "wb") as out:
@@ -168,8 +168,13 @@ def initialize():
     home().mkdir(parents=True, exist_ok=True, mode=0o700)
     with transaction() as con:
         con.execute("CREATE TABLE IF NOT EXISTS versions (version INTEGER PRIMARY KEY)")
-        current = con.one("SELECT MAX(version) AS v FROM versions")["v"] or 0
+        versions = [r["version"] for r in con.rows("SELECT version FROM versions ORDER BY version")]
+        current = versions[-1] if versions else 0
         require(current <= len(MIGRATIONS), "This database needs a newer Reachly version.")
+        require(
+            versions == list(range(1, current + 1)),
+            "Incomplete migration history. Restore a verified backup.",
+        )
         for index, migration in enumerate(MIGRATIONS[current:], current + 1):
             for stmt in migration.split(";"):
                 if stmt.strip():
@@ -177,13 +182,21 @@ def initialize():
             con.execute("INSERT INTO versions VALUES (?)", (index,))
         con.execute("CREATE TABLE IF NOT EXISTS key_check (marker TEXT PRIMARY KEY)")
         saved = con.one("SELECT marker FROM key_check")
-        if saved:
-            try:
+        try:
+            if saved:
                 require(open_secret(saved["marker"]) == "reachly", "Vault mismatch")
-            except Exception:
-                raise RuntimeError("Restore the original vault key before starting Reachly.") from None
-        else:
-            con.execute("INSERT INTO key_check VALUES (?)", (seal("reachly"),))
+            else:
+                # A pre-marker database may already have encrypted credentials.
+                # Verify them before creating a marker. Only a fresh installation
+                # may generate a key, never a read of an existing vault.
+                legacy = con.one("SELECT data FROM records WHERE kind='credential' LIMIT 1")
+                if legacy:
+                    open_secret(json.loads(legacy["data"])["cipher"])
+                else:
+                    key(create=True)
+                con.execute("INSERT INTO key_check VALUES (?)", (seal("reachly"),))
+        except Exception:
+            raise RuntimeError("Restore the original vault key before starting Reachly.") from None
 
 
 def backup(destination: Path):
