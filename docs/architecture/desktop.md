@@ -4,6 +4,8 @@ The desktop app includes the web interface, a private local server, SQLite, the 
 
 ## Choose a build
 
+[Windows portable EXE](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64-portable.exe) · [Windows ZIP](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64.zip) · [Debian installer](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-amd64.deb) · [Linux archive](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-x86_64.tar.gz) · [Checksums](https://github.com/maximally0/reachly/releases/download/v0.2.0/SHA256SUMS.txt)
+
 **Windows x64** · On a machine with Microsoft Edge WebView2, open the portable EXE or extract the entire ZIP and open `Reachly.exe` inside it. The single-file program unpacks into a temporary folder at launch. The folder version starts without that extraction step. Never separate the executable from its `_internal` directory. Check the SHA-256 list before opening. Unsigned previews can trigger operating system warnings. Do not weaken system security to run an unknown binary. If WebView2 is missing, obtain [Microsoft's runtime](https://developer.microsoft.com/microsoft-edge/webview2/).
 
 **Debian 13 x86-64** · Use the Debian installer or user-local archive. Both use the system GTK 3 and WebKitGTK 4.1 libraries. The [Linux instructions](linux-desktop.md) include dependencies, desktop integration and troubleshooting.

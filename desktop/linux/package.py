@@ -127,7 +127,9 @@ def assemble(app_version):
     (STAGE / "DEBIAN").mkdir()
     (STAGE / "DEBIAN/control").write_text(
         f"Package: reachly\nVersion: {app_version}\nArchitecture: amd64\n"
-        "Maintainer: Reachly local build <noreply@localhost>\n"
+        "Maintainer: Reachly contributors <202912163+maximally0@users.noreply.github.com>\n"
+        "Homepage: https://github.com/maximally0/reachly\n"
+        "Bugs: https://github.com/maximally0/reachly/issues\n"
         "Section: net\nPriority: optional\n"
         f"Installed-Size: {installed}\n"
         f"Depends: libc6 (>= 2.41), {', '.join(RUNTIME)}\n"

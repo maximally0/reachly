@@ -2,6 +2,8 @@
 
 ## 0.2.0 · Public preview
 
+[Download Reachly Desktop](https://github.com/maximally0/reachly/releases/tag/v0.2.0) for Windows 11 x64 or Debian 13 x86-64. The preview builds are unsigned.
+
 The full platform is available on [main](https://github.com/maximally0/reachly). The original site is preserved at [823ac77](https://github.com/maximally0/reachly/tree/823ac77da32004d13aae5843769e964159c3f05b).
 
 ### Added

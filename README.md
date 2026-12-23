@@ -1,22 +1,30 @@
 <div align="center">
 
-<img src="docs/launch/readme.jpg" width="100%" alt="Reachly. Your outbound engine. Sample workspace with prospects, verified addresses and replies.">
-
 # Reachly
+
+**[Download for Windows 11 x64 (.exe)](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64-portable.exe)** · **[Download for Debian 13 x64 (.deb)](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-amd64.deb)**
+
+[Windows ZIP](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64.zip) · [Linux archive](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-x86_64.tar.gz) · [SHA-256 checksums](https://github.com/maximally0/reachly/releases/download/v0.2.0/SHA256SUMS.txt) · [Release notes](https://github.com/maximally0/reachly/releases/tag/v0.2.0)
+
+**0.2.0 · Unsigned desktop preview**
+
+Open the EXE on Windows or install the DEB on Debian. Choose **Explore the demo**. No terminal, Docker, account or API key required. [Installation help](docs/architecture/desktop.md)
+
+<img src="docs/launch/readme.jpg" width="100%" alt="Reachly. Your outbound engine. Sample workspace with prospects, verified addresses and replies.">
 
 **Open-source, self-hosted AI outbound. From a company search to the first reply.**
 
-[Watch the 67-second tour](https://raw.githubusercontent.com/maximally0/reachly/main/docs/launch/reachly-tour.mp4) · [First campaign](docs/first-campaign.md) · [Quick start](#quick-start) · [API and agents](docs/architecture/interfaces.md) · [Contribute](CONTRIBUTING.md)
+[Watch the 67-second tour](https://raw.githubusercontent.com/maximally0/reachly/main/docs/launch/reachly-tour.mp4) · [First campaign](docs/first-campaign.md) · [Docker setup](#quick-start) · [API and agents](docs/architecture/interfaces.md) · [Contribute](CONTRIBUTING.md)
 
 </div>
 
 Reachly brings discovery, company research, address checks, drafts, sending and replies into one application. Run it on a laptop or a server. Start with the built-in directory and a local writing template. Connect an AI model or another data provider when you have a reason to.
 
-**0.2.0 · Public preview.** The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Build and verify packages](docs/architecture/release.md) · [Test evidence](TEST_REPORT.md) · [Remaining release checks](RELEASE_CHECKLIST.md)
+The screenshots and [captioned walkthrough](docs/launch/reachly-tour.mp4) show an isolated fictional workspace. No sign-up, mailbox or paid service is needed to try it. [Build and verify packages](docs/architecture/release.md) · [Test evidence](TEST_REPORT.md) · [Remaining release checks](RELEASE_CHECKLIST.md)
 
 ## Quick start
 
-With Git and Docker Compose v2 installed, run
+For desktop, [download Reachly](#reachly) and open the app. For a self-hosted server, install Git and Docker Compose v2 and run
 
 ```sh
 git clone https://github.com/maximally0/reachly.git
@@ -45,13 +53,13 @@ Choose one path. Each installation has its own database. The desktop program and
 
 | Path | Start here |
 | --- | --- |
-| **Windows 11 x64** | [Build the desktop app](docs/architecture/release.md#produce-the-desktop-artifacts), then open `Reachly-0.2.0-windows-amd64-portable.exe`. Or extract the entire Windows ZIP and open `Reachly.exe`. Keep the neighboring files together. Requires WebView2. |
-| **Debian 13 x86-64** | [Build the packages](docs/architecture/linux-desktop.md), then open the `.deb` in a package installer and select Reachly from Applications, or extract the [portable archive](docs/architecture/linux-desktop.md). GTK and WebKitGTK are system libraries. |
+| **Windows 11 x64** | Open the [portable EXE](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64-portable.exe). Or extract the entire [Windows ZIP](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-windows-amd64.zip) and open `Reachly.exe`. Keep the neighboring files together. Requires WebView2. |
+| **Debian 13 x86-64** | Open the [DEB](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-amd64.deb) in a package installer and select Reachly from Applications, or extract the [portable archive](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-x86_64.tar.gz). GTK and WebKitGTK are system libraries. |
 | **macOS or other Linux** | Use the browser with Docker or a source install. See the [native build guide](docs/architecture/desktop.md) for the unverified macOS recipe. |
 | **Server** | Use [Compose, PostgreSQL and HTTPS](docs/architecture/deploy.md) for a continuously running worker, with a separate setup code, encryption key and backups. |
 | **Developers** | Use the source checkout below. [Development guide](CONTRIBUTING.md) includes hot reload, tests, adapters and native builds. |
 
-Desktop packages are unsigned and currently built from source. Use Docker or the source launcher for the quickest setup.
+These preview packages are unsigned. Your operating system may warn about the publisher. Check the [release](https://github.com/maximally0/reachly/releases/tag/v0.2.0) and [checksums](https://github.com/maximally0/reachly/releases/download/v0.2.0/SHA256SUMS.txt) before opening a file. Keep system protections on. [Build from source](docs/architecture/release.md#produce-the-desktop-artifacts) if you prefer.
 
 ### Manage the Docker installation
 

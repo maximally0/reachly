@@ -24,10 +24,11 @@ A contributor can rebuild a different commit using the same scripts. Repeat thes
 3. Extract the source ZIP to an empty folder. Start it with `uv run --locked python scripts/start.py --port 7795` using a clean data folder. Check the app, guides, gallery, health, sample records and logout. Stop the temporary server.
 4. Keep the binary and source checksums with the archive. Verify independently after transfer. An unsigned local checksum does not authenticate a publisher.
 
-## Before a public release
+## Before a stable release
 
 - [ ] Confirm the inherited landing code, trademarks, paintings, derived graphics and public distribution terms. Review [provenance](docs/research/license-provenance.md), bundled libraries, OS notices and source obligations for each artifact.
-- [ ] Replace the local Debian maintainer address with an approved public contact. Establish a monitored private security channel and moderation owner.
+- [x] Add the public project and issue tracker to Debian package metadata.
+- [ ] Establish a monitored private security channel and moderation owner.
 - [ ] Complete controlled acceptance on owned mailboxes and approved provider accounts. Verify OAuth consent and renewal, contact permissions, bounce and reply processing, quotas, suppression and recipient-facing opt-outs in the intended environment. Document the sender's obligations with an appropriate reviewer.
 - [ ] Carry out a human accessibility review with assistive technology and physical devices. Commission independent security review and load, incident-response and recovery tests on the intended host.
 - [ ] Sign Windows binaries, test on clean hardware, qualify Linux desktop environments and build and notarize macOS on an authorized Mac before listing it as supported.

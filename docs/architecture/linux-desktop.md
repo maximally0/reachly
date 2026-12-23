@@ -1,6 +1,8 @@
 # Linux desktop for Debian 13
 
-This local preview targets **Debian 13 (Trixie), x86-64** with a graphical desktop. Choose the Debian installer for an applications-menu shortcut and automatic library dependencies. Choose the archive to keep the application in your home folder.
+[Download the Debian installer](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-amd64.deb) · [Portable archive](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-x86_64.tar.gz) · [Checksums](https://github.com/maximally0/reachly/releases/download/v0.2.0/Reachly-0.2.0-linux-SHA256SUMS.txt)
+
+This preview targets **Debian 13 (Trixie), x86-64** with a graphical desktop. Choose the Debian installer for an applications-menu shortcut and automatic library dependencies. Choose the archive to keep the application in your home folder.
 
 Both builds contain the same Reachly program, CPython 3.13, Python dependencies, PyGObject bridge and compiled interface. You can run the app without Python, Node.js or Docker installed. GTK 3 and WebKitGTK 4.1 come from Debian. Keep those libraries up to date through the system package manager.
 
